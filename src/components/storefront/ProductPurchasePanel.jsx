@@ -5,6 +5,7 @@ import { useSession } from "next-auth/react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { useCart } from "@/components/storefront/CartProvider";
+import QuantityStepper from "@/components/storefront/QuantityStepper";
 
 export default function ProductPurchasePanel({ product }) {
   const { addItem } = useCart();
@@ -47,33 +48,11 @@ export default function ProductPurchasePanel({ product }) {
     }
   }
 
-  function updateQuantity(nextValue) {
-    setQuantity(Math.max(1, nextValue));
-  }
-
   return (
     <div className="mt-8">
       <div className="text-sm font-semibold text-slate-700">Quantity:</div>
       <div className="mt-3 flex items-center gap-4">
-        <div className="inline-flex items-center overflow-hidden rounded-xl border border-slate-200 bg-white">
-          <button
-            type="button"
-            onClick={() => updateQuantity(quantity - 1)}
-            className="h-9 w-10 text-lg text-slate-600 transition hover:bg-slate-50"
-          >
-            -
-          </button>
-          <div className="flex h-9 min-w-12 items-center justify-center border-x border-slate-200 px-3 text-sm font-semibold text-slate-900">
-            {quantity}
-          </div>
-          <button
-            type="button"
-            onClick={() => updateQuantity(quantity + 1)}
-            className="h-9 w-10 text-lg text-slate-600 transition hover:bg-slate-50"
-          >
-            +
-          </button>
-        </div>
+        <QuantityStepper quantity={quantity} onChange={setQuantity} max={product.stock} />
       </div>
 
       <button
