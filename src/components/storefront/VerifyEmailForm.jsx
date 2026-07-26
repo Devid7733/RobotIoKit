@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useSession } from "next-auth/react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { useCart } from "@/components/storefront/CartProvider";
@@ -21,6 +22,7 @@ function maskEmail(email) {
 
 export default function VerifyEmailForm({ initialEmail = "" }) {
   const router = useRouter();
+  const { update: updateSession } = useSession();
   const { sessionId, refreshCart } = useCart();
   const [email, setEmail] = useState(initialEmail);
   const [otp, setOtp] = useState("");
@@ -85,9 +87,9 @@ export default function VerifyEmailForm({ initialEmail = "" }) {
       setIsVerified(true);
       window.sessionStorage.removeItem(STORAGE_KEY);
       window.localStorage.removeItem(STORAGE_KEY);
+      await updateSession();
       await refreshCart().catch(() => null);
-      router.push("/");
-      router.refresh();
+      router.replace("/");
     } catch (verifyError) {
       toast.error(verifyError instanceof Error ? verifyError.message : "Unable to verify email.");
     } finally {

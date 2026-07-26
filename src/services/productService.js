@@ -7,13 +7,17 @@ import {
   findAdminProducts,
   findAlsoBoughtProducts,
   findBestSellerProductIds,
+  findCompletedCoPurchaseCounts,
+  findCompletedProductPopularity,
   findFeaturedProducts,
-  findNewArrivalsProducts,
   findCompatibleProductCandidates,
+  findHybridProductCandidates,
+  findNewArrivalsProducts,
   findProductById,
   findProductBySlug,
   findProductSlugs,
   findProductsBySlugs,
+  findRecentCompletedProductHistory,
   findRelatedProducts,
   findStorefrontProductVoltages,
   findStorefrontProducts,
@@ -636,6 +640,212 @@ export async function getCompatibleProducts(productIdOrSlug, limit = 8) {
       ...enrichProduct(entry.product, bestSellerIds),
       compatibilityScore: entry.score,
       compatibilityReasons: entry.reasons
+    }));
+}
+
+function toCountMap(rows, getCount) {
+  return new Map(
+    rows
+      .filter((row) => row.productId)
+      .map((row) => [row.productId, Math.max(0, Number(getCount(row) || 0))])
+  );
+}
+
+function getMaximumCandidateValue(candidates, getValue) {
+  return Math.max(0, ...candidates.map((candidate) => Math.max(0, Number(getValue(candidate) || 0))));
+}
+
+function normalizeSignal(value, maximum) {
+  return maximum > 0 ? Math.max(0, Number(value || 0)) / maximum : 0;
+}
+
+function blendAvailableSignals(signals) {
+  const activeSignals = signals.filter((signal) => signal.available);
+  const totalWeight = activeSignals.reduce((total, signal) => total + signal.weight, 0);
+
+  if (!totalWeight) {
+    return 0;
+  }
+
+  return activeSignals.reduce((total, signal) => total + signal.value * signal.weight, 0) / totalWeight;
+}
+
+function buildRecommendationReasons({
+  baseProduct,
+  candidate,
+  compatibility,
+  contentContribution,
+  coPurchaseContribution,
+  userContribution,
+  popularityContribution
+}) {
+  const contentReason =
+    compatibility.reasons[0] ||
+    (baseProduct.categoryId === candidate.categoryId ? "Similar function" : null);
+  const rankedReasons = [
+    { contribution: contentContribution, reason: contentReason },
+    { contribution: coPurchaseContribution, reason: "Often bought together" },
+    { contribution: userContribution, reason: "Matches your previous purchases" },
+    { contribution: popularityContribution, reason: "Popular with customers" }
+  ]
+    .filter((entry) => entry.contribution > 0 && entry.reason)
+    .sort((first, second) => second.contribution - first.contribution);
+  const reasons = [];
+
+  for (const entry of rankedReasons) {
+    if (!reasons.includes(entry.reason)) {
+      reasons.push(entry.reason);
+    }
+    if (reasons.length === 2) {
+      break;
+    }
+  }
+
+  return reasons.length ? reasons : ["Available now"];
+}
+
+export async function getHybridProductRecommendations({ productId, userId = null, limit = 8 } = {}) {
+  const product = productId ? await findProductById(productId) : null;
+
+  if (!product) {
+    const error = new Error("Product not found.");
+    error.status = 404;
+    throw error;
+  }
+
+  const safeLimit = Math.min(12, Math.max(1, Number(limit) || 8));
+  const [candidates, currentCoPurchases, popularityRows, historyOrders, bestSellerIds] = await Promise.all([
+    findHybridProductCandidates(product.id),
+    findCompletedCoPurchaseCounts([product.id]),
+    findCompletedProductPopularity(),
+    findRecentCompletedProductHistory(userId, 20),
+    getBestSellerProductIds()
+  ]);
+
+  if (!candidates.length) {
+    return [];
+  }
+
+  const historyItems = historyOrders
+    .flatMap((order) => order.items || [])
+    .filter((item) => item.product?.id);
+  const historyProductIds = [...new Set(historyItems.map((item) => item.product.id))];
+  const historyCoPurchases = historyProductIds.length
+    ? await findCompletedCoPurchaseCounts(historyProductIds)
+    : [];
+  const currentCoPurchaseMap = toCountMap(currentCoPurchases, (row) => row._count.orderId);
+  const historyCoPurchaseMap = toCountMap(historyCoPurchases, (row) => row._count.orderId);
+  const popularityMap = toCountMap(popularityRows, (row) => row._sum.quantity);
+  const categoryPurchaseMap = historyItems.reduce((counts, item) => {
+    const categoryId = item.product.categoryId;
+    const quantity = Math.max(1, Number(item.quantity || 1));
+
+    if (categoryId) {
+      counts.set(categoryId, (counts.get(categoryId) || 0) + quantity);
+    }
+
+    return counts;
+  }, new Map());
+  const compatibilityRows = candidates.map((candidate) => ({
+    candidate,
+    compatibility: scoreCompatibleProduct(product, candidate)
+  }));
+  const contentMaximum = Math.max(0, ...compatibilityRows.map((entry) => entry.compatibility.score));
+  const currentCoPurchaseMaximum = getMaximumCandidateValue(
+    candidates,
+    (candidate) => currentCoPurchaseMap.get(candidate.id)
+  );
+  const historyCoPurchaseMaximum = getMaximumCandidateValue(
+    candidates,
+    (candidate) => historyCoPurchaseMap.get(candidate.id)
+  );
+  const popularityMaximum = getMaximumCandidateValue(
+    candidates,
+    (candidate) => popularityMap.get(candidate.id)
+  );
+  const categoryPurchaseMaximum = getMaximumCandidateValue(
+    candidates,
+    (candidate) => categoryPurchaseMap.get(candidate.categoryId)
+  );
+  const hasUserPreference = Boolean(
+    userId && (categoryPurchaseMaximum > 0 || historyCoPurchaseMaximum > 0)
+  );
+  const weights = hasUserPreference
+    ? { content: 0.45, coPurchase: 0.25, user: 0.2, popularity: 0.1 }
+    : { content: 0.55, coPurchase: 0.35, user: 0, popularity: 0.1 };
+
+  return compatibilityRows
+    .map(({ candidate, compatibility }) => {
+      const contentScore = normalizeSignal(compatibility.score, contentMaximum);
+      const coPurchaseScore = normalizeSignal(
+        currentCoPurchaseMap.get(candidate.id),
+        currentCoPurchaseMaximum
+      );
+      const categoryAffinity = normalizeSignal(
+        categoryPurchaseMap.get(candidate.categoryId),
+        categoryPurchaseMaximum
+      );
+      const historyCoPurchaseScore = normalizeSignal(
+        historyCoPurchaseMap.get(candidate.id),
+        historyCoPurchaseMaximum
+      );
+      const userScore = blendAvailableSignals([
+        {
+          value: categoryAffinity,
+          weight: 0.6,
+          available: categoryPurchaseMaximum > 0
+        },
+        {
+          value: historyCoPurchaseScore,
+          weight: 0.4,
+          available: historyCoPurchaseMaximum > 0
+        }
+      ]);
+      const popularityScore = normalizeSignal(popularityMap.get(candidate.id), popularityMaximum);
+      const recommendationScore = blendAvailableSignals([
+        { value: contentScore, weight: weights.content, available: contentMaximum > 0 },
+        {
+          value: coPurchaseScore,
+          weight: weights.coPurchase,
+          available: currentCoPurchaseMaximum > 0
+        },
+        { value: userScore, weight: weights.user, available: hasUserPreference },
+        {
+          value: popularityScore,
+          weight: weights.popularity,
+          available: popularityMaximum > 0
+        }
+      ]);
+
+      return {
+        product: candidate,
+        recommendationScore,
+        contentScore,
+        popularityScore,
+        recommendationReasons: buildRecommendationReasons({
+          baseProduct: product,
+          candidate,
+          compatibility,
+          contentContribution: contentScore * weights.content,
+          coPurchaseContribution: coPurchaseScore * weights.coPurchase,
+          userContribution: userScore * weights.user,
+          popularityContribution: popularityScore * weights.popularity
+        })
+      };
+    })
+    .sort(
+      (first, second) =>
+        second.recommendationScore - first.recommendationScore ||
+        second.contentScore - first.contentScore ||
+        second.popularityScore - first.popularityScore ||
+        Number(second.product.featured || false) - Number(first.product.featured || false) ||
+        new Date(second.product.createdAt).getTime() - new Date(first.product.createdAt).getTime() ||
+        first.product.id.localeCompare(second.product.id)
+    )
+    .slice(0, safeLimit)
+    .map((entry) => ({
+      ...enrichProduct(entry.product, bestSellerIds),
+      recommendationReasons: entry.recommendationReasons
     }));
 }
 

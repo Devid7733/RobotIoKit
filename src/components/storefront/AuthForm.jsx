@@ -61,8 +61,7 @@ export default function AuthForm({ mode, callbackUrl = "" }) {
         const verificationEmail = registerResult.data?.email || form.email;
         window.sessionStorage.setItem("robotiokitVerificationEmail", verificationEmail);
         window.localStorage.setItem("robotiokitVerificationEmail", verificationEmail);
-        router.push(`/verify-email?email=${encodeURIComponent(verificationEmail)}`);
-        router.refresh();
+        router.replace(`/verify-email?email=${encodeURIComponent(verificationEmail)}`);
         return;
       }
 

@@ -270,7 +270,12 @@ export async function findBestSellerProductIds(limit = 8, minUnitsSold = 3) {
 
 export async function findAlsoBoughtProducts(productId, limit = 6) {
   const ordersContainingProduct = await prisma.orderItem.findMany({
-    where: { productId },
+    where: {
+      productId,
+      order: {
+        status: "COMPLETED"
+      }
+    },
     select: { orderId: true }
   });
 
@@ -308,4 +313,117 @@ export async function findAlsoBoughtProducts(productId, limit = 6) {
     .sort((a, b) => (countMap[b.id] || 0) - (countMap[a.id] || 0))
     .slice(0, limit)
     .map((product) => ({ ...product, coPurchaseCount: countMap[product.id] || 0 }));
+}
+
+export async function findHybridProductCandidates(productId) {
+  return prisma.product.findMany({
+    where: {
+      id: {
+        not: productId
+      },
+      stock: {
+        gt: 0
+      }
+    },
+    include: productWithCategory,
+    orderBy: [{ featured: "desc" }, { stock: "desc" }, { createdAt: "desc" }]
+  });
+}
+
+export async function findCompletedCoPurchaseCounts(productIds = []) {
+  const seedProductIds = [...new Set(productIds.filter(Boolean))];
+
+  if (!seedProductIds.length) {
+    return [];
+  }
+
+  const seedOrderItems = await prisma.orderItem.findMany({
+    where: {
+      productId: {
+        in: seedProductIds
+      },
+      order: {
+        status: "COMPLETED"
+      }
+    },
+    select: {
+      orderId: true
+    }
+  });
+  const orderIds = [...new Set(seedOrderItems.map((item) => item.orderId))];
+
+  if (!orderIds.length) {
+    return [];
+  }
+
+  return prisma.orderItem.groupBy({
+    by: ["productId"],
+    where: {
+      orderId: {
+        in: orderIds
+      },
+      productId: {
+        not: null,
+        notIn: seedProductIds
+      }
+    },
+    _count: {
+      orderId: true
+    },
+    _sum: {
+      quantity: true
+    }
+  });
+}
+
+export async function findCompletedProductPopularity() {
+  return prisma.orderItem.groupBy({
+    by: ["productId"],
+    where: {
+      productId: {
+        not: null
+      },
+      order: {
+        status: "COMPLETED"
+      }
+    },
+    _sum: {
+      quantity: true
+    }
+  });
+}
+
+export async function findRecentCompletedProductHistory(userId, limit = 20) {
+  if (!userId) {
+    return [];
+  }
+
+  return prisma.order.findMany({
+    where: {
+      userId,
+      status: "COMPLETED"
+    },
+    orderBy: {
+      createdAt: "desc"
+    },
+    take: limit,
+    select: {
+      items: {
+        where: {
+          productId: {
+            not: null
+          }
+        },
+        select: {
+          quantity: true,
+          product: {
+            select: {
+              id: true,
+              categoryId: true
+            }
+          }
+        }
+      }
+    }
+  });
 }

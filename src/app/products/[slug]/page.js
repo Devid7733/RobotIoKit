@@ -1,13 +1,10 @@
-import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
+import HybridRecommendations from "@/components/storefront/HybridRecommendations";
 import ProductPurchasePanel from "@/components/storefront/ProductPurchasePanel";
 import StorefrontShell from "@/components/storefront/StorefrontShell";
-import { AlsoBoughtSkeleton, RelatedProductsSkeleton } from "@/components/ui/skeletons";
 import {
-  getAlsoBoughtProducts,
-  getCompatibleProducts,
   getStorefrontProductBySlug,
   listProductSlugs
 } from "@/services/productService";
@@ -33,92 +30,6 @@ function categoryHref(categoryName) {
     .trim()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "")}`;
-}
-
-async function AlsoBoughtProducts({ productId }) {
-  const products = await getAlsoBoughtProducts(productId, 4);
-  if (!products.length) return null;
-
-  return (
-    <section className="mt-10">
-      <h2 className="text-lg font-semibold text-slate-900">Customers Also Bought</h2>
-      <div className="mt-5 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-        {products.map((product) => (
-          <Link
-            key={product.id}
-            href={`/products/${product.slug}`}
-            className="group flex items-center gap-3 rounded-[14px] border border-slate-200 bg-white p-3 shadow-[0_8px_20px_rgba(15,23,42,0.04)] transition hover:-translate-y-0.5 hover:border-brand-blue/30 hover:shadow-[0_14px_30px_rgba(15,23,42,0.08)]"
-          >
-            <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-slate-100">
-              <Image src={product.image} alt={product.name} fill sizes="64px" className="object-cover" />
-            </div>
-            <div className="min-w-0 flex-1">
-              <div className="truncate text-[11px] font-medium text-brand-blue">{product.category}</div>
-              <div className="mt-0.5 line-clamp-2 text-sm font-semibold leading-snug text-slate-900 transition-colors group-hover:text-brand-blue">
-                {product.name}
-              </div>
-              <div className="mt-1 text-base font-bold tracking-tight text-brand-blue">
-                ${product.price.toFixed(2)}
-              </div>
-            </div>
-          </Link>
-        ))}
-      </div>
-    </section>
-  );
-}
-
-async function CompatibleProducts({ productSlug }) {
-  const products = await getCompatibleProducts(productSlug, 8);
-  if (!products.length) return null;
-
-  return (
-    <section className="mt-10">
-      <h2 className="text-lg font-semibold text-slate-900">Works Well With</h2>
-      <div className="mt-5 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-        {products.map((product) => (
-          <Link
-            key={product.id}
-            href={`/products/${product.slug}`}
-            className="group flex h-full flex-col overflow-hidden rounded-[18px] border border-slate-200 bg-white shadow-[0_14px_34px_rgba(15,23,42,0.05)] transition hover:-translate-y-1 hover:shadow-[0_20px_40px_rgba(15,23,42,0.09)]"
-          >
-            <div className="relative h-44 overflow-hidden bg-slate-100">
-              <Image
-                src={product.image}
-                alt={product.name}
-                fill
-                sizes="(max-width: 768px) 100vw, (max-width: 1280px) 50vw, 25vw"
-                className="object-cover transition duration-300 group-hover:scale-[1.02]"
-              />
-            </div>
-            <div className="flex flex-1 flex-col p-4">
-              <div className="flex flex-wrap items-center gap-2 text-[11px] font-medium">
-                <span className="rounded-full bg-blue-50 px-2.5 py-1 text-brand-blue">{product.category}</span>
-                {product.voltages?.map((voltage) => (
-                  <span key={voltage} className="rounded-full bg-amber-50 px-2.5 py-1 text-amber-700">
-                    {voltage}
-                  </span>
-                ))}
-              </div>
-              <div className="mt-3 line-clamp-2 text-base font-semibold leading-snug text-slate-900 transition-colors group-hover:text-brand-blue">
-                {product.name}
-              </div>
-              <div className="mt-3 flex flex-wrap gap-2">
-                {(product.compatibilityReasons || []).map((reason) => (
-                  <span key={reason} className="rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-medium text-emerald-700">
-                    {reason}
-                  </span>
-                ))}
-              </div>
-              <div className="mt-auto pt-4 text-lg font-bold tracking-tight text-brand-blue">
-                ${product.price.toFixed(2)}
-              </div>
-            </div>
-          </Link>
-        ))}
-      </div>
-    </section>
-  );
 }
 
 export async function generateMetadata({ params }) {
@@ -247,13 +158,7 @@ export default async function ProductDetailPage({ params }) {
           </div>
         </section>
 
-        <Suspense fallback={<AlsoBoughtSkeleton />}>
-          <AlsoBoughtProducts productId={product.id} />
-        </Suspense>
-
-        <Suspense fallback={<RelatedProductsSkeleton />}>
-          <CompatibleProducts productSlug={product.slug} />
-        </Suspense>
+        <HybridRecommendations productId={product.id} />
       </div>
     </StorefrontShell>
   );

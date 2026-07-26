@@ -12,6 +12,7 @@ Completed:
 * Storefront filtering improvements
 * Product compatibility recommendations
 * Related product scoring
+* Personalized hybrid product recommendations
 * Dynamic voltage option generation
 * Product page service-layer improvements
 
@@ -135,13 +136,14 @@ Current Focus:
 
 Priority Order:
 
-1. Shopping-filter manual UI verification
-2. Final chatbot modularization cleanup
-3. Admin notification dropdown fix
-4. Settings page cleanup
-5. KHQR image upload management
-6. KHQR merchant API integration when credentials become available
-7. Final UX polish and production hardening
+1. Registration-session and personalized recommendation manual UI verification
+2. Shopping-filter manual UI verification
+3. Final chatbot modularization cleanup
+4. Admin notification dropdown fix
+5. Settings page cleanup
+6. KHQR image upload management
+7. KHQR merchant API integration when credentials become available
+8. Final UX polish and production hardening
 
 ---
 
@@ -1528,6 +1530,102 @@ Risks / manual checks:
 Next recommended task:
 
 * Continue the current highest-priority manual chatbot shopping-filter UI verification.
+
+---
+
+### Registration Session Synchronization Fix
+
+Status: Completed
+
+Reason:
+
+* Successful registration and email verification used `router.push()` immediately followed by `router.refresh()`, which could race with navigation.
+* Email verification created the JWT cookie server-side, but the client NextAuth `SessionProvider` could remain signed out until a hard reload.
+
+Changed files:
+
+* `src/components/storefront/AuthForm.jsx`
+* `src/components/storefront/VerifyEmailForm.jsx`
+* `docs/refactor-status.md`
+
+Short audit:
+
+* Registration now replaces the route with the verification page without an unnecessary refresh.
+* Successful OTP verification explicitly updates the NextAuth client session before refreshing the merged cart and replacing the route with the storefront.
+* Registration, OTP, JWT cookie creation, guest-cart merge, and API response contracts remain unchanged.
+* No cache revalidation or Prisma schema change was needed because the stale state was client session state.
+
+Verification:
+
+* `git diff --check` passed.
+* `npm run build` passed.
+
+Risks / manual checks:
+
+* Register with a reachable email, submit the OTP, and confirm the navbar displays the authenticated user without a hard reload.
+* Confirm `/account` is immediately accessible and a pre-registration guest cart remains merged and visible.
+* Confirm invalid, expired, resend, duplicate-email, and email-delivery-failure paths still show the expected messages.
+
+Next recommended task:
+
+* Implement the requested personalized hybrid product recommendation flow.
+
+---
+
+### Personalized Hybrid Product Recommendations
+
+Status: Completed
+
+Reason:
+
+* Product detail recommendations previously exposed content compatibility and aggregate co-purchases as separate sections without a combined personalized ranking.
+* Co-purchase recommendations counted orders regardless of completion state.
+
+Changed files:
+
+* `src/repositories/productRepository.js`
+* `src/services/productService.js`
+* `src/app/api/recommendations/hybrid/[productId]/route.js`
+* `src/components/storefront/HybridRecommendations.jsx`
+* `src/app/products/[slug]/page.js`
+* `prisma/schema.prisma`
+* `prisma/migrations/20260726090000_add_hybrid_recommendation_indexes/migration.sql`
+* `docs/refactor-status.md`
+
+Short audit:
+
+* Added deterministic hybrid ranking over in-stock products using compatibility, completed-order co-purchases, completed-order popularity, and authenticated customer history.
+* Authenticated ranking uses 45% content, 25% current-product co-purchase, 20% user preference, and 10% popularity weights; guest ranking uses 55% content, 35% co-purchase, and 10% popularity.
+* Missing signals are removed from the weighted average so sparse catalogs retain content-based fallbacks.
+* User preference combines completed-order category affinity with products co-purchased alongside the customer's recent purchased products.
+* Added an optional-session, private/no-store hybrid recommendation endpoint and kept internal scores and order-history details out of its response.
+* Replaced the two product-page recommendation sections with one client-fetched `Recommended for You` section while preserving product-page ISR.
+* Legacy also-bought API behavior and response shape remain available, but its data now comes only from completed orders.
+* Added and deployed composite `OrderItem` indexes for both product-to-order and order-to-product recommendation lookups.
+
+Verification:
+
+* `git diff --check` passed.
+* `node --check src/repositories/productRepository.js` passed.
+* `node --check src/services/productService.js` passed.
+* `node --check src/app/api/recommendations/hybrid/[productId]/route.js` passed.
+* `npx prisma format` passed.
+* `npx prisma generate` passed.
+* `npx prisma validate` passed with the Vercel/Neon environment.
+* `npx prisma migrate deploy` applied `20260726090000_add_hybrid_recommendation_indexes` to Neon.
+* `npx prisma migrate status` confirmed the Neon schema is up to date.
+* Local and Neon guest smoke tests confirmed successful responses, private/no-store caching, current-product exclusion, unique in-stock results, one or two reasons per item, and no internal score leakage.
+* `npm run build` passed and included `/api/recommendations/hybrid/[productId]`.
+
+Risks / manual checks:
+
+* Sign in as two customers with different completed-order histories and confirm their product-page rankings differ when sufficient behavioral data exists.
+* Confirm the combined recommendation cards and loading skeleton look correct on mobile and desktop.
+* Local `.env.local` points to a database with pre-existing migration-history/schema drift; no migration was deployed there. Neon migration history is current.
+
+Next recommended task:
+
+* Complete authenticated recommendation and registration-session UI verification, then tune weights only if observed rankings need adjustment.
 
 ---
 
