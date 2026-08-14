@@ -40,6 +40,16 @@ export default function Icon({ name, className = "h-5 w-5" }) {
         strokeWidth="1.8"
       />
     ),
+    chevronLeft: (
+      <path
+        d="M15 18l-6-6 6-6"
+        fill="none"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth="1.8"
+      />
+    ),
     arrowRight: (
       <path
         d="M5 12h14m-5-5l5 5-5 5"

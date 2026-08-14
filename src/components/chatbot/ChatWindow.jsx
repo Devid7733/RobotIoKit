@@ -624,8 +624,38 @@ export default function ChatWindow({ onClose }) {
   }
 
   return (
-    <div className="flex h-[min(720px,calc(100dvh-24px))] w-[calc(100vw-24px)] flex-col overflow-hidden rounded-[24px] border border-slate-200/80 bg-white shadow-[0_24px_70px_rgba(15,23,42,0.22)] sm:h-[600px] sm:max-h-[calc(100dvh-120px)] sm:w-[400px]">
-      <div className="flex flex-none items-center gap-3 border-b border-blue-500/10 bg-brand-blue px-4 py-3.5 text-white">
+    <div
+      className="flex h-[100dvh] w-screen flex-col overflow-hidden bg-white sm:h-[600px] sm:max-h-[calc(100dvh-120px)] sm:w-[400px] sm:rounded-[24px] sm:border sm:border-slate-200/80 sm:shadow-[0_24px_70px_rgba(15,23,42,0.22)]"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Robot Assistant"
+    >
+      <div className="flex flex-none items-center gap-2 border-b border-blue-500/10 bg-brand-blue px-3 pb-3 [padding-top:max(0.75rem,env(safe-area-inset-top))] text-white sm:hidden">
+        <button
+          type="button"
+          onClick={onClose}
+          className="inline-flex h-11 flex-none items-center gap-1 rounded-full px-2 text-sm font-semibold text-white transition hover:bg-white/15 focus:outline-none focus:ring-2 focus:ring-white/40"
+          aria-label="Back and close Robot Assistant"
+          title="Back"
+        >
+          <Icon name="chevronLeft" className="h-5 w-5" />
+          <span>Back</span>
+        </button>
+        <div className="min-w-0 flex-1 truncate font-display text-base font-semibold leading-5">
+          Robot Assistant
+        </div>
+        <button
+          type="button"
+          onClick={clearChat}
+          className="flex h-11 w-11 flex-none items-center justify-center rounded-full text-white/90 transition hover:bg-white/15 focus:outline-none focus:ring-2 focus:ring-white/40"
+          aria-label="Clear chat"
+          title="Clear chat"
+        >
+          <Icon name="trash" className="h-5 w-5" />
+        </button>
+      </div>
+
+      <div className="hidden flex-none items-center gap-3 border-b border-blue-500/10 bg-brand-blue px-4 py-3.5 text-white sm:flex">
         <div className="flex h-10 w-10 flex-none items-center justify-center rounded-2xl bg-white/15 ring-1 ring-white/20">
           <Icon name="chip" className="h-6 w-6" />
         </div>
@@ -636,7 +666,7 @@ export default function ChatWindow({ onClose }) {
         <button
           type="button"
           onClick={clearChat}
-          className="flex h-9 w-9 flex-none items-center justify-center rounded-full text-white/90 transition hover:bg-white/15 focus:outline-none focus:ring-2 focus:ring-white/40"
+          className="flex h-11 w-11 flex-none items-center justify-center rounded-full text-white/90 transition hover:bg-white/15 focus:outline-none focus:ring-2 focus:ring-white/40"
           aria-label="Clear chat"
           title="Clear chat"
         >
@@ -645,7 +675,7 @@ export default function ChatWindow({ onClose }) {
         <button
           type="button"
           onClick={onClose}
-          className="flex h-9 w-9 flex-none items-center justify-center rounded-full text-white/90 transition hover:bg-white/15 focus:outline-none focus:ring-2 focus:ring-white/40"
+          className="flex h-11 w-11 flex-none items-center justify-center rounded-full text-white/90 transition hover:bg-white/15 focus:outline-none focus:ring-2 focus:ring-white/40"
           aria-label="Minimize chatbot"
           title="Minimize"
         >
@@ -657,7 +687,7 @@ export default function ChatWindow({ onClose }) {
         <div
           ref={scrollRef}
           onScroll={handleScroll}
-          className="h-full space-y-4 overflow-y-auto bg-slate-50 px-3.5 py-4 [scrollbar-width:none] sm:px-4 [&::-webkit-scrollbar]:hidden"
+          className="h-full space-y-4 overflow-y-auto overscroll-contain bg-slate-50 px-3.5 py-4 [scrollbar-width:none] sm:px-4 [&::-webkit-scrollbar]:hidden"
         >
         {messages.map((item, index) => {
           const isBot = item.role === "bot";
@@ -718,7 +748,7 @@ export default function ChatWindow({ onClose }) {
       ) : null}
       </div>
 
-      <div className="flex-none border-t border-slate-200 bg-white px-3.5 py-3.5 sm:px-4">
+      <div className="flex-none border-t border-slate-200 bg-white px-3.5 pt-3.5 [padding-bottom:max(0.875rem,env(safe-area-inset-bottom))] sm:px-4 sm:py-3.5">
         <form onSubmit={handleSubmit} className="flex gap-2">
           <input
             value={message}
@@ -729,7 +759,7 @@ export default function ChatWindow({ onClose }) {
                 setLanguage("km");
               }
             }}
-            className="input-base rounded-full bg-slate-50 py-2.5 pr-3 text-sm leading-6"
+            className="input-base rounded-full bg-slate-50 py-2.5 pr-3 !text-base leading-6 sm:!text-sm"
             placeholder={language === "km" ? "សួរអំពី kits, parts ឬតម្លៃ..." : "Ask about kits, parts, or payment..."}
             type="text"
             disabled={isLoading}

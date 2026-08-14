@@ -295,6 +295,52 @@ Clean up admin settings page.
 
 ## Recent Completed Work
 
+### Mobile Chat Usability Improvement
+
+Status: Completed
+
+Reason:
+
+* The floating chatbot fit phone widths, but its small exit control, lack of browser Back handling, compact header, and missing safe-area/keyboard protections made it difficult to leave and less reliable on small screens.
+
+Changed files:
+
+* `src/components/layout/FloatingChatButton.jsx`
+* `src/components/chatbot/ChatWindow.jsx`
+* `src/components/common/Icon.jsx`
+* `docs/refactor-status.md`
+
+Short audit:
+
+* Phones below the `sm` breakpoint now use a full-screen `100dvh` chat while desktop keeps the existing 400x600 floating window.
+* Added a clear mobile Back control and 44px Back, Clear, desktop Clear, and desktop Close targets.
+* Opening chat now creates a same-URL, route-scoped history entry; browser Back, Forward, Escape, and the visible close controls preserve predictable navigation without changing the public URL.
+* Route navigation closes the overlay, and returning to the marked route restores the chat and its session-backed history.
+* Added mobile body-scroll locking, transcript overscroll containment, safe-area padding, and a forced 16px phone input size to prevent iOS focus zoom.
+* Chatbot streaming, API contracts, recommendation cards, prompts, and clear-history behavior were preserved.
+
+Verification:
+
+* `npm run build` passed after the final input-font correction.
+* Isolated local Chrome checks passed at 320x568 and 393x852: the dialog matched the viewport, had no horizontal overflow, kept the composer visible, and used 16px input text.
+* A reduced 320x340 viewport with the input focused kept the dialog and composer within the visible viewport, covering virtual-keyboard resizing behavior.
+* Browser Back closed chat without leaving `/privacy`; Forward restored it; Escape and the desktop Close control also closed it and restored focus to the launcher.
+* Navigating from `/privacy` to `/terms` closed chat, then browser Back reopened `/privacy` with the previous chat content preserved.
+* A live `Track my order` prompt completed successfully, re-enabled the input, and persisted the chat session; Clear reset saved history to one welcome message.
+* Desktop verification at 1280x800 retained the 400x600 floating layout, 14px input text, unlocked page scrolling, and 44px header controls.
+* `git diff --check` passed on the final worktree diff.
+
+Risks / manual checks:
+
+* Safe-area CSS is present, but headless Chrome reports zero device cutout insets; confirm top and home-indicator spacing once on a physical notched iPhone.
+* Android hardware Back uses the same verified browser-history path, but a physical-device smoke check remains advisable before release.
+
+Next recommended task:
+
+* Complete the remaining authenticated recommendation and chatbot shopping-filter manual UI verification.
+
+---
+
 ### Demo Loading Skeleton Polish
 
 Status: Completed
