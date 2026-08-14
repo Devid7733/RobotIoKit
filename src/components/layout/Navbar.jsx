@@ -148,7 +148,10 @@ export default function Navbar({ categories = [] }) {
           <div className="flex items-center gap-1.5 sm:gap-2">
             <button
               type="button"
-              onClick={() => setIsMobileMenuOpen((v) => !v)}
+              onClick={() => {
+                setIsUserMenuOpen(false);
+                setIsMobileMenuOpen((value) => !value);
+              }}
               className="rounded-full border border-white/10 bg-white/8 p-2.5 transition hover:bg-white/12 lg:hidden"
               aria-label="Open navigation menu"
             >
@@ -174,7 +177,10 @@ export default function Navbar({ categories = [] }) {
             <div ref={userMenuRef} className="relative">
               <button
                 type="button"
-                onClick={() => setIsUserMenuOpen((value) => !value)}
+                onClick={() => {
+                  setIsMobileMenuOpen(false);
+                  setIsUserMenuOpen((value) => !value);
+                }}
                 className="flex items-center gap-2 rounded-full border border-white/10 bg-white/8 px-3 py-2 transition hover:bg-white/12"
               >
                 {session?.user ? (
@@ -189,7 +195,7 @@ export default function Navbar({ categories = [] }) {
                 {session?.user ? <span className="hidden max-w-24 truncate text-sm font-semibold sm:block">{displayName}</span> : null}
               </button>
               {isUserMenuOpen ? (
-                <div className="absolute right-0 top-14 w-64 rounded-[24px] border border-slate-200 bg-white p-5 text-slate-700 shadow-2xl">
+                <div className="absolute right-0 top-full z-50 mt-3 w-64 max-w-[calc(100vw-3rem)] rounded-[24px] border border-slate-200 bg-white p-5 text-slate-700 shadow-2xl">
                   {session?.user ? (
                     <>
                       <div className="flex items-center gap-3 border-b border-slate-200 pb-4">
@@ -281,14 +287,15 @@ export default function Navbar({ categories = [] }) {
           <form action="/search" method="get" className="relative">
             <input
               name="q"
-              className="h-11 w-full rounded-2xl border border-white/12 bg-white/12 px-4 pr-12 text-sm text-white placeholder:text-slate-200 outline-none"
+              aria-label="Search products and kits"
+              className="h-11 w-full rounded-2xl border border-white bg-white px-4 pr-12 text-base text-slate-900 shadow-sm outline-none transition placeholder:text-slate-400 focus:border-brand-orange focus:ring-4 focus:ring-white/20 sm:text-sm"
               placeholder="Search products, kits..."
               type="text"
             />
             <button
               type="submit"
               aria-label="Search store"
-              className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-100"
+              className="absolute right-4 top-1/2 -translate-y-1/2 text-brand-blue transition hover:text-brand-orange"
             >
               <Icon name="search" className="h-5 w-5" />
             </button>

@@ -1,11 +1,35 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
-import ChatWindow from "@/components/chatbot/ChatWindow";
 import Icon from "@/components/common/Icon";
 
 const CHAT_HISTORY_KEY = "robotiokitChat";
+
+function ChatWindowLoadingShell() {
+  return (
+    <div
+      className="flex h-[100dvh] w-screen flex-col overflow-hidden bg-white shadow-2xl sm:h-[600px] sm:w-[400px] sm:rounded-2xl"
+      role="status"
+      aria-live="polite"
+      aria-label="Loading Robot Assistant"
+    >
+      <div className="h-[calc(3.5rem+env(safe-area-inset-top))] shrink-0 bg-brand-blue pt-[env(safe-area-inset-top)] sm:h-16 sm:pt-0" />
+      <div className="flex flex-1 items-center justify-center gap-3 text-sm font-medium text-slate-600">
+        <span className="h-5 w-5 animate-spin rounded-full border-2 border-brand-blue/25 border-t-brand-blue" aria-hidden="true" />
+        Loading assistant...
+      </div>
+      <div className="h-[calc(4.5rem+env(safe-area-inset-bottom))] shrink-0 border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] sm:h-[4.5rem] sm:pb-0" />
+    </div>
+  );
+}
+
+const loadChatWindow = () => import("@/components/chatbot/ChatWindow");
+const ChatWindow = dynamic(loadChatWindow, {
+  ssr: false,
+  loading: ChatWindowLoadingShell
+});
 
 function getCurrentRouteKey() {
   return `${window.location.pathname}${window.location.search}`;
@@ -116,6 +140,9 @@ export default function FloatingChatButton() {
           ref={openButtonRef}
           type="button"
           onClick={openChat}
+          onPointerEnter={loadChatWindow}
+          onPointerDown={loadChatWindow}
+          onFocus={loadChatWindow}
           className="group flex items-center gap-3 rounded-full bg-brand-blue px-3 py-3 text-white shadow-[0_18px_44px_rgba(37,99,235,0.36)] transition hover:-translate-y-0.5 hover:bg-[#163fe0] focus:outline-none focus:ring-4 focus:ring-brand-blue/20 sm:px-4"
           aria-label="Open Robot Assistant"
         >

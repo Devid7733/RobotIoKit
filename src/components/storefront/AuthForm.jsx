@@ -94,8 +94,18 @@ export default function AuthForm({ mode, callbackUrl = "" }) {
   return (
     <div className="grid min-h-screen lg:grid-cols-2">
       <AuthBrandPanel />
-      <div className="flex min-h-screen items-center justify-center px-6 py-12">
-        <div className="w-full max-w-md">
+      <div className="grid min-h-screen grid-rows-[auto_1fr] px-6 py-6 sm:px-8 sm:py-8 lg:px-12">
+        <div>
+          <Link
+            href="/"
+            className="inline-flex min-h-11 items-center gap-2 rounded-full border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 shadow-sm transition hover:border-slate-300 hover:bg-slate-50 hover:text-brand-blue focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-blue/15"
+          >
+            <Icon name="chevronLeft" className="h-5 w-5" />
+            Back to home
+          </Link>
+        </div>
+
+        <div className="w-full max-w-md self-center justify-self-center py-6 sm:py-8">
           <Link href="/" className="font-display text-3xl font-bold tracking-tight text-brand-blue">
             Robot<span className="text-brand-orange">Io</span>Kit
           </Link>

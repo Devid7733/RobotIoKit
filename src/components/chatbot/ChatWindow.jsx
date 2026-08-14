@@ -507,6 +507,7 @@ export default function ChatWindow({ onClose }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           message: trimmedValue,
+          conversationLanguage: language,
           lastRecommendedItems: lastRecommendedItems.slice(0, 10),
           history
         })

@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" role="img" aria-labelledby="title description">
+  <title id="title">RobotIoKit product placeholder</title>
+  <desc id="description">A simple circuit board illustration for products without a photo.</desc>
+  <defs>
+    <linearGradient id="background" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#eff6ff"/>
+      <stop offset="1" stop-color="#dbeafe"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="600" fill="url(#background)"/>
+  <g fill="none" stroke="#93c5fd" stroke-width="12" stroke-linecap="round">
+    <path d="M0 160h180l55 55h70"/>
+    <path d="M800 440H620l-55-55h-70"/>
+    <path d="M175 600V475l65-65h65"/>
+    <path d="M625 0v125l-65 65h-65"/>
+  </g>
+  <g fill="#2563eb">
+    <circle cx="180" cy="160" r="16"/>
+    <circle cx="620" cy="440" r="16"/>
+    <circle cx="175" cy="475" r="16"/>
+    <circle cx="625" cy="125" r="16"/>
+  </g>
+  <rect x="285" y="185" width="230" height="230" rx="42" fill="#1e3a8a"/>
+  <rect x="338" y="238" width="124" height="124" rx="22" fill="#60a5fa"/>
+  <g stroke="#1e3a8a" stroke-width="18" stroke-linecap="round">
+    <path d="M325 160v-38M375 160v-38M425 160v-38M475 160v-38"/>
+    <path d="M325 478v-38M375 478v-38M425 478v-38M475 478v-38"/>
+    <path d="M260 225h-38M260 275h-38M260 325h-38M260 375h-38"/>
+    <path d="M578 225h-38M578 275h-38M578 325h-38M578 375h-38"/>
+  </g>
+  <text x="400" y="530" fill="#1e3a8a" font-family="Arial, sans-serif" font-size="34" font-weight="700" text-anchor="middle">RobotIoKit</text>
+</svg>

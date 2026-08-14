@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { getInitials } from "@/lib/userDisplay";
 
 export default function Avatar({
@@ -9,7 +10,16 @@ export default function Avatar({
   const imageSrc = src ?? user?.avatarUrl ?? user?.image ?? "";
 
   if (imageSrc) {
-    return <img src={imageSrc} alt="" className={`${className} rounded-full object-cover`} />;
+    return (
+      <Image
+        src={imageSrc}
+        alt=""
+        width={48}
+        height={48}
+        sizes="48px"
+        className={`${className} rounded-full object-cover`}
+      />
+    );
   }
 
   return (

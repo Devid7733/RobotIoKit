@@ -1,16 +1,16 @@
 import { randomUUID } from "crypto";
 import { del, put } from "@vercel/blob";
 import { NextResponse } from "next/server";
+import sharp from "sharp";
 import { auth } from "@/lib/auth";
 import { getAccountProfile, updateAccountAvatar } from "@/modules/account/account.service";
 
 import { toClientErrorMessage } from "@/lib/apiError";
 const MAX_AVATAR_SIZE = 2 * 1024 * 1024;
-const allowedImageTypes = new Map([
-  ["image/jpeg", ".jpg"],
-  ["image/png", ".png"],
-  ["image/webp", ".webp"]
-]);
+const MAX_AVATAR_PIXELS = 40_000_000;
+const AVATAR_DIMENSION = 256;
+const AVATAR_QUALITY = 82;
+const allowedImageTypes = new Set(["image/jpeg", "image/png", "image/webp"]);
 
 function isUploadFile(value) {
   return value && typeof value === "object" && typeof value.arrayBuffer === "function";
@@ -47,11 +47,27 @@ export async function POST(request) {
 
     const previousProfile = await getAccountProfile(session.user.id);
 
-    const extension = allowedImageTypes.get(file.type);
-    const fileName = `${Date.now()}-${randomUUID()}${extension}`;
     const bytes = await file.arrayBuffer();
+    let optimizedAvatar;
 
-    const blob = await put(`avatars/${fileName}`, Buffer.from(bytes), { access: "public" });
+    try {
+      optimizedAvatar = await sharp(Buffer.from(bytes), { limitInputPixels: MAX_AVATAR_PIXELS })
+        .rotate()
+        .resize(AVATAR_DIMENSION, AVATAR_DIMENSION, { fit: "cover", position: "centre" })
+        .webp({ quality: AVATAR_QUALITY })
+        .toBuffer();
+    } catch {
+      return NextResponse.json(
+        { ok: false, message: "Choose a valid JPG, PNG, or WEBP image." },
+        { status: 400 }
+      );
+    }
+
+    const fileName = `${Date.now()}-${randomUUID()}.webp`;
+    const blob = await put(`avatars/${fileName}`, optimizedAvatar, {
+      access: "public",
+      contentType: "image/webp"
+    });
     const avatarUrl = blob.url;
 
     const user = await updateAccountAvatar(session.user.id, avatarUrl);

@@ -295,6 +295,148 @@ Clean up admin settings page.
 
 ## Recent Completed Work
 
+### Storefront Performance Hardening
+
+Status: Completed
+
+Reason:
+
+* The storefront loaded the full chatbot Markdown stack before the assistant was opened, signed-in navigation rendered original avatar files directly, and seeded `placehold.co` catalog images generated avoidable failed requests.
+
+Changed files:
+
+* `src/components/layout/FloatingChatButton.jsx`
+* `src/components/common/Avatar.jsx`
+* `src/components/account/AccountAvatarUploader.jsx`
+* `src/app/api/account/avatar/route.js`
+* `src/services/productService.js`
+* `public/images/products/placeholder.svg`
+* `package.json`
+* `package-lock.json`
+* `docs/refactor-status.md`
+
+Short audit:
+
+* `ChatWindow` is now a client-only dynamic import. Opening chat shows an immediate responsive shell, while launcher hover, focus, and pointer-down start preloading the chat code.
+* Persisted navbar/admin avatars now render through `next/image` with a 48px responsive size hint; the account uploader uses an optimized 80px persisted image while retaining the direct in-browser Blob preview for newly selected files.
+* Authenticated avatar uploads retain the 2MB/type checks, but valid JPG, PNG, and WebP data is now auto-rotated, metadata-free, center-cropped to 256x256, and encoded as WebP quality 82 before Blob upload. The response shape, session refresh, database update, and previous-Blob cleanup are unchanged.
+* Missing and `placehold.co` product images now resolve to one lightweight local SVG. Valid uploaded and external image URLs remain unchanged.
+* Fonts, hero layout, storefront caching, cart initialization, route prefetching, database schema, and public API contracts were not changed.
+
+Verification:
+
+* `npm run build` passed. Homepage First Load JS decreased from 184 kB to 137 kB, and product detail decreased from 186 kB to 139 kB.
+* A cold 390x844 throttled-4G/4x-CPU run measured FCP 1.21s, LCP 2.04s, CLS 0.00008, and 151,075 transferred script bytes. The prior comparable run was FCP 1.21s, LCP 2.38s, and 200,657 script bytes.
+* The mobile first-open shell appeared in 155ms; the chat-only `3585` and Markdown `930` chunks were absent from the initial request set and loaded only after opening chat.
+* A 1440x900 constrained-Wi-Fi/2x-CPU run measured FCP 708ms, LCP 776ms, CLS 0.00024, and 151,075 transferred script bytes. The 400x600 desktop chat geometry was preserved, and the category-menu interaction responded in 115ms.
+* Browser checks confirmed 390px full-screen chat coverage, no horizontal overflow, locked mobile body scroll, and a 16px composer. Preserved session history, Clear, visible Back, browser Back/Forward, and Escape all passed.
+* An in-memory Sharp check passed for JPG, PNG, and WebP inputs: every output was 256x256 WebP, 5.6-5.7 kB for the sampled 1.38MB source, contained no EXIF/ICC/XMP metadata, and rejected malformed image data.
+* A simulated signed-in navbar request rendered the existing 1.38MB avatar through `/_next/image` as a 1,574-byte WebP at the tested size; the browser did not request the original file directly.
+* A full homepage scroll made zero `placehold.co` requests, rendered 14 local placeholders, and found no broken image with a non-empty source.
+* `git diff --check` passed.
+
+Risks / manual checks:
+
+* The real Blob write, session refresh, and previous-Blob deletion should be smoke-tested once with an authenticated staging account; local verification intentionally did not mutate external Blob storage.
+* Confirm safe-area and virtual-keyboard behavior once on a physical iPhone. Local Chrome emulation cannot expose a real display cutout or all keyboard viewport behavior.
+* Local benchmarks do not represent Vercel cold starts, Neon latency, or every customer connection; enable hosting-provider Core Web Vitals monitoring after deployment.
+
+Next recommended task:
+
+* Enable production real-user Core Web Vitals monitoring and review p75 LCP/INP/CLS before changing fonts or the hero layout.
+
+---
+
+### Mobile Authentication and Navbar Fixes
+
+Status: Completed
+
+Reason:
+
+* Standalone authentication screens lacked an explicit way home, while the mobile account popover could visually mix with the search field and the search input rendered typed text without reliable contrast.
+
+Changed files:
+
+* `src/components/storefront/AuthForm.jsx`
+* `src/components/layout/Navbar.jsx`
+* `docs/refactor-status.md`
+
+Short audit:
+
+* Sign-in and registration now share a 44px `Back to home` control that always links to `/` and occupies its own layout row above the form.
+* The account popover now has an explicit stacking level, semantic anchor spacing, and a narrow-viewport width constraint so it stays above the mobile search row without horizontal overflow.
+* Opening the hamburger menu closes the account menu, and opening the account menu closes the hamburger menu.
+* The non-desktop search field now uses a white surface, dark text and icon colors, and 16px phone text to keep queries visible and prevent iOS focus zoom.
+* Authentication, callback, session, search-query, and component contracts remain unchanged; the desktop search classes and navigation layout were preserved.
+
+Verification:
+
+* `npm run build` passed.
+* Exact 320x568 sign-in and 390x844 registration browser checks showed a 44px Back control, correct `/` destination, and no horizontal overflow.
+* The 390x844 registration form fit without page overflow; the 320x568 sign-in page remained vertically scrollable for its lower secondary action.
+* Mobile search rendered at 16px with dark text on a white background and submitted `ESP32 Dev Board` as `/search?q=ESP32+Dev+Board`.
+* Signed-out and locally simulated signed-in account popovers rendered above the overlapping search area with `z-index: 50` and no viewport overflow.
+* Mobile menu testing confirmed that the account and hamburger menus cannot remain open together.
+* A 1280x800 browser check retained the two-column authentication layout and desktop navbar geometry without horizontal overflow.
+* `git diff --check` passed on the final worktree diff.
+
+Risks / manual checks:
+
+* Confirm the no-zoom behavior once on a physical iPhone and repeat the authenticated popover check with a real customer session.
+* The existing floating chatbot launcher remains visible on authentication routes and sits near lower form content on very short phones; changing that behavior is outside this bounded task.
+
+Next recommended task:
+
+* Review the floating chatbot launcher's placement on short authentication screens as a separate small mobile UX task.
+
+---
+
+### Copied Product Name Language Continuity
+
+Status: Completed
+
+Reason:
+
+* Product and robot-kit names are stored in English, so copying an exact catalog name after a Khmer conversation previously made the chatbot switch to English even though the customer had not changed languages.
+
+Changed files:
+
+* `src/components/chatbot/ChatWindow.jsx`
+* `src/app/api/chatbot/route.js`
+* `src/modules/chatbot/chatbot.service.js`
+* `scripts/chatbot-smoke.js`
+* `docs/refactor-status.md`
+
+Short audit:
+
+* The chat client now sends its last server-selected language as the optional `conversationLanguage` request field.
+* The service inherits that language only after the complete current message is confirmed to equal a database-backed product or robot-kit name, slug, or SKU.
+* Normal English questions still switch to English after Khmer, and missing or invalid language hints retain the existing per-message detector behavior.
+* Exact-name detail replies, follow-ups, catalog item shaping, and AI prompts all use the resolved conversation language.
+* No database schema, catalog retrieval, recommendation ranking, or chatbot response-shape behavior changed.
+* The smoke harness now matches the current fixed follow-ups and uses a unique test IP per case so the route rate limiter does not terminate the suite early.
+
+Verification:
+
+* `node --check` passed for `chatbot.service.js`, the chatbot route, and `scripts/chatbot-smoke.js`.
+* `npm run build` passed.
+* AI-disabled smoke checks passed for an exact `ESP32 Dev Board` copy retaining Khmer and a normal English sensor question switching from Khmer to English.
+* AI-enabled live checks passed for Khmer and English exact-name continuity, the English-question control, and the no-hint English fallback.
+* The full smoke suite reached all cases after the harness correction; the two new language-continuity cases passed.
+* `git diff --check` passed on the final worktree diff.
+
+Risks / manual checks:
+
+* Continuity is intentionally limited to complete catalog names/slugs/SKUs; partial names and ordinary English sentences continue through normal detection.
+* Clients other than the storefront may omit `conversationLanguage`; they retain the previous English-name behavior until they adopt the optional field.
+* Six unrelated existing smoke expectations still fail around two robot-car prompts, two price-filter cases, and two Khmer project replies; they were not changed in this bounded task.
+
+Next recommended task:
+
+* Review the six unrelated chatbot smoke failures as a separate behavior/expectation-alignment task.
+
+---
+
 ### Mobile Chat Usability Improvement
 
 Status: Completed

@@ -169,7 +169,10 @@ export async function POST(request) {
 
   let chatbotReply;
   try {
-    chatbotReply = await getChatbotReplyData(body?.message, { lastRecommendedItems: body?.lastRecommendedItems });
+    chatbotReply = await getChatbotReplyData(body?.message, {
+      conversationLanguage: body?.conversationLanguage,
+      lastRecommendedItems: body?.lastRecommendedItems
+    });
   } catch (error) {
     return new Response(
       JSON.stringify({ ok: false, message: toClientErrorMessage(error, "Unable to get chatbot response.") }),

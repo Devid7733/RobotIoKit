@@ -1,5 +1,6 @@
 const BASE_URL = process.env.CHATBOT_SMOKE_URL || "http://localhost:3000";
-const EXPECTED_FOLLOW_UPS = ["What robot projects can I build?", "Store location", "Delivery fee Information"];
+const EXPECTED_FOLLOW_UPS = ["Latest robot news", "Track my order", "Store location"];
+let requestNumber = 0;
 
 const cases = [
   {
@@ -565,11 +566,14 @@ function parseChatbotStream(body) {
   return { ok, data };
 }
 
-async function postChatbot(message) {
+async function postChatbot(message, options = {}) {
   const response = await fetch(`${BASE_URL}/api/chatbot`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ message })
+    headers: {
+      "Content-Type": "application/json",
+      "x-forwarded-for": `chatbot-smoke-${requestNumber += 1}`
+    },
+    body: JSON.stringify({ message, ...options })
   });
 
   if (!response.ok) {
@@ -595,6 +599,28 @@ async function main() {
 
     console.log(`ok - ${testCase.name}`);
   }
+
+  const khmerProductNameResult = await postChatbot("ESP32 Dev Board", { conversationLanguage: "km" });
+  if (
+    !khmerProductNameResult.ok ||
+    khmerProductNameResult.data.language !== "km" ||
+    !hasKhmerText(khmerProductNameResult.data.reply) ||
+    !khmerProductNameResult.data.items.some((item) => item.name === "ESP32 Dev Board")
+  ) {
+    console.log(`FAIL - copied product name keeps Khmer :: ${khmerProductNameResult.data.reply}`);
+    failures.push("copied product name keeps Khmer");
+  } else {
+    console.log("ok - copied product name keeps Khmer");
+  }
+
+  const englishQuestionResult = await postChatbot("Do you have cheap sensors?", { conversationLanguage: "km" });
+  if (!englishQuestionResult.ok || englishQuestionResult.data.language !== "en" || hasKhmerText(englishQuestionResult.data.reply)) {
+    console.log(`FAIL - English question still switches to English :: ${englishQuestionResult.data.reply}`);
+    failures.push("English question still switches to English");
+  } else {
+    console.log("ok - English question still switches to English");
+  }
+
   if (failures.length) {
     throw new Error(`${failures.length} failures: ${failures.join(", ")}`);
   }

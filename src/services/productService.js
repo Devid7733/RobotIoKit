@@ -36,6 +36,9 @@ const categoryIconMap = {
   accessories: "wrench"
 };
 
+const PRODUCT_PLACEHOLDER_IMAGE = "/images/products/placeholder.svg";
+const PLACEHOLDER_IMAGE_HOST_PATTERN = /^https?:\/\/(?:[^/]+\.)?placehold\.co(?:\/|$)/i;
+
 const complementaryCategoryMap = {
   Controllers: ["Sensors", "Motors & Drivers", "Power", "IoT & Communication", "Accessories"],
   Sensors: ["Controllers", "Accessories", "Power", "Motors & Drivers"],
@@ -233,8 +236,14 @@ function getCategoryReason(baseCategory, candidateCategory) {
   return "Compatible category";
 }
 
-function getDefaultProductImage(slug) {
-  return slug ? `/images/products/${slug}.jpg` : "/images/products/placeholder.jpg";
+function resolveProductImage(imageUrl) {
+  const normalizedImageUrl = String(imageUrl || "").trim();
+
+  if (!normalizedImageUrl || PLACEHOLDER_IMAGE_HOST_PATTERN.test(normalizedImageUrl)) {
+    return PRODUCT_PLACEHOLDER_IMAGE;
+  }
+
+  return normalizedImageUrl;
 }
 
 function normalizeStringList(value, fallback) {
@@ -348,7 +357,7 @@ function toProductWriteData(input) {
 
 export function enrichProduct(product, bestSellerIds = EMPTY_BEST_SELLER_IDS) {
   const mappedProduct = mapProductRecord(product);
-  const image = mappedProduct.imageUrl || getDefaultProductImage(mappedProduct.slug);
+  const image = resolveProductImage(mappedProduct.imageUrl);
   const categoryName = getCategoryName(mappedProduct.category);
 
   return {

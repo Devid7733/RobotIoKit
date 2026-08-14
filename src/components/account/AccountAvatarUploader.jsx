@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { toast } from "sonner";
@@ -17,8 +18,6 @@ export default function AccountAvatarUploader({ user }) {
   const [previewUrl, setPreviewUrl] = useState("");
   const [selectedFile, setSelectedFile] = useState(null);
   const [isUploading, setIsUploading] = useState(false);
-
-  const displayedAvatar = previewUrl || avatarUrl;
 
   useEffect(() => {
     return () => {
@@ -112,8 +111,10 @@ export default function AccountAvatarUploader({ user }) {
           className="group flex h-20 w-20 items-center justify-center overflow-hidden rounded-full border-4 border-white bg-brand-blue text-2xl font-semibold text-white shadow-[0_18px_36px_rgba(37,99,235,0.22)] ring-1 ring-slate-200 transition hover:ring-brand-blue/40 disabled:cursor-wait disabled:opacity-70"
           aria-label="Upload profile photo"
         >
-          {displayedAvatar ? (
-            <img src={displayedAvatar} alt="" className="h-full w-full object-cover" />
+          {previewUrl ? (
+            <img src={previewUrl} alt="" className="h-full w-full object-cover" />
+          ) : avatarUrl ? (
+            <Image src={avatarUrl} alt="" fill sizes="80px" className="object-cover" />
           ) : (
             getInitials(user)
           )}

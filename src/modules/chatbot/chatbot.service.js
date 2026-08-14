@@ -224,6 +224,22 @@ function normalizeProductMention(value) {
   return normalizeText(value).replace(/[^a-z0-9]+/g, " ").trim();
 }
 
+function resolveExactCatalogNameLanguage(rawMessage, matches = [], detectedLanguage = "en", conversationLanguage = "") {
+  if (detectedLanguage !== "en" || !["en", "km"].includes(conversationLanguage)) {
+    return detectedLanguage;
+  }
+
+  const normalizedMessage = normalizeProductMention(rawMessage);
+  const isExactCatalogName = matches.some(({ item }) => {
+    return [item?.name, item?.slug, item?.sku]
+      .map(normalizeProductMention)
+      .filter(Boolean)
+      .includes(normalizedMessage);
+  });
+
+  return isExactCatalogName ? conversationLanguage : detectedLanguage;
+}
+
 function normalizeVoltageText(value) {
   return String(value || "")
     .toUpperCase()
@@ -2413,7 +2429,7 @@ function findCatalogEntryByContextItem(contextItem, products = [], robotKits = [
   return item ? { item, type: expectedType, score: 100 } : null;
 }
 
-async function getGroundedDetailResponse(rawMessage, input, language = "en", lastRecommendedItems = []) {
+async function getGroundedDetailResponse(rawMessage, input, language = "en", lastRecommendedItems = [], conversationLanguage = "") {
   const [products, robotKits] = await Promise.all([listStorefrontProducts(), listStorefrontRobotKits()]);
   const contextItems = normalizeContextItems(lastRecommendedItems);
   const contextReference = resolveContextReference(input, contextItems);
@@ -2455,17 +2471,20 @@ async function getGroundedDetailResponse(rawMessage, input, language = "en", las
     return null;
   }
 
+  const responseLanguage = resolveExactCatalogNameLanguage(rawMessage, matches, language, conversationLanguage);
+
   if (shouldAskCatalogClarification(input, matches)) {
     const items = matches
       .slice(0, 5)
-      .map((match) => normalizeCatalogItem(match.item, match.type, ["exactName"], language));
+      .map((match) => normalizeCatalogItem(match.item, match.type, ["exactName"], responseLanguage));
 
     return {
-      reply: buildClarificationReply(matches, language),
+      reply: buildClarificationReply(matches, responseLanguage),
       catalogMatches: items,
       catalogContext: buildChatbotContext(items),
       catalogSummary: buildCatalogGroundingSummary("clarification options", items),
-      followUps: []
+      followUps: [],
+      language: responseLanguage
     };
   }
 
@@ -2475,25 +2494,26 @@ async function getGroundedDetailResponse(rawMessage, input, language = "en", las
     intent: mode === "compare" ? "compare_products" : "find_product",
     matchedItems: selectedMatches.map((match) => ({ item: { name: match.item.name }, score: match.score }))
   });
-  const items = selectedMatches.map((match) => normalizeCatalogItem(match.item, match.type, ["exactName"], language, { includeDescription }));
+  const items = selectedMatches.map((match) => normalizeCatalogItem(match.item, match.type, ["exactName"], responseLanguage, { includeDescription }));
   const catalogContext = buildChatbotContext(items);
   const fallbackReply =
     mode === "compare" && items.length >= 2
-      ? buildContextComparison(items[0], items[1], language)
-      : buildContextItemExplanation(items[0], input, language);
+      ? buildContextComparison(items[0], items[1], responseLanguage)
+      : buildContextItemExplanation(items[0], input, responseLanguage);
 
   return {
     reply: fallbackReply,
     catalogMatches: items,
     catalogContext,
     catalogSummary: buildCatalogGroundingSummary("grounded product detail", items),
-    followUps: mode === "compare" ? [] : getProductDetailFollowUps(input, language, items[0]),
+    followUps: mode === "compare" ? [] : getProductDetailFollowUps(input, responseLanguage, items[0]),
     responseMode: mode === "compare" ? "comparison" : "detail",
+    language: responseLanguage,
     modelPrompt: buildGroundedModelPrompt({
       message: rawMessage,
       catalogContext,
       recentContext: getRecentContextForPrompt(contextItems),
-      language,
+      language: responseLanguage,
       mode
     })
   };
@@ -4239,7 +4259,7 @@ async function getGeneralKnowledgeResponse(rawMessage, language = "en") {
   };
 }
 
-export async function getChatbotReplyData(message = "", { lastRecommendedItems = [] } = {}) {
+export async function getChatbotReplyData(message = "", { conversationLanguage = "", lastRecommendedItems = [] } = {}) {
   const rawMessage = String(message || "").trim();
   const input = normalizeKhmerQuery(rawMessage).toLowerCase();
   const language = detectLanguage(rawMessage);
@@ -4308,12 +4328,12 @@ export async function getChatbotReplyData(message = "", { lastRecommendedItems =
   }
 
   if (questionMode === "product_detail") {
-    const groundedDetailResponse = await getGroundedDetailResponse(rawMessage, input, language, lastRecommendedItems);
+    const groundedDetailResponse = await getGroundedDetailResponse(rawMessage, input, language, lastRecommendedItems, conversationLanguage);
 
     if (groundedDetailResponse) {
       return {
         ...groundedDetailResponse,
-        language
+        language: groundedDetailResponse.language || language
       };
     }
   }
@@ -4387,12 +4407,12 @@ export async function getChatbotReplyData(message = "", { lastRecommendedItems =
     }
   }
 
-  const groundedDetailResponse = await getGroundedDetailResponse(rawMessage, input, language, lastRecommendedItems);
+  const groundedDetailResponse = await getGroundedDetailResponse(rawMessage, input, language, lastRecommendedItems, conversationLanguage);
 
   if (groundedDetailResponse) {
     return {
       ...groundedDetailResponse,
-      language
+      language: groundedDetailResponse.language || language
     };
   }
 
