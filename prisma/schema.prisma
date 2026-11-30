@@ -42,6 +42,7 @@ model User {
   emailVerificationOtpHash      String?
   emailVerificationOtpExpiresAt DateTime?
   emailVerificationSentAt       DateTime?
+  emailVerificationOtpAttempts  Int                     @default(0)
   password                      String?
   phone                         String?
   province                      String?
@@ -50,6 +51,7 @@ model User {
   image                         String?
   avatarUrl                     String?
   role                          UserRole                @default(CUSTOMER)
+  sessionVersion                Int                     @default(0)
   carts                         Cart[]
   orders                        Order[]
   adminNotificationReads        AdminNotificationRead[]
@@ -288,4 +290,12 @@ model AdminSettings {
   khqrImageUrl String?
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
+}
+
+model RateLimit {
+  key     String   @id
+  count   Int      @default(0)
+  resetAt DateTime
+
+  @@index([resetAt])
 }
