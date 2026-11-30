@@ -100,7 +100,7 @@ src/repositories/     Shared repository helpers for existing modules
 src/services/         Shared service helpers for existing flows
 src/lib/              Low-level shared helpers and adapters
 prisma/               Prisma schema, migrations, and seed script
-docs/                 Project context, roadmap, and refactor status
+docs/                 Project context, roadmap, and ERD diagram
 public/               Static assets and uploaded media
 ```
 
