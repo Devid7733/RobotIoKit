@@ -39,11 +39,30 @@ function createServiceError(message, status) {
   return error;
 }
 
-function toRobotKitWriteData(input) {
-  const stockQuantity = Number(input.stockQuantity ?? 0);
+function hasField(input, field) {
+  return Object.prototype.hasOwnProperty.call(input, field) && input[field] !== undefined && input[field] !== null && input[field] !== "";
+}
 
-  if (!Number.isFinite(stockQuantity) || stockQuantity < 0) {
-    throw createServiceError("Stock quantity must be 0 or greater.", 400);
+// On partial updates, absent price/stock fields stay undefined so Prisma keeps
+// the stored value instead of writing NaN or resetting stock to 0.
+function toRobotKitWriteData(input, { partial = false } = {}) {
+  let price;
+  let stockQuantity;
+
+  if (hasField(input, "price") || !partial) {
+    price = Number(input.price);
+    if (!Number.isFinite(price) || price < 0) {
+      throw createServiceError("Price must be a number of 0 or greater.", 400);
+    }
+  }
+
+  if (hasField(input, "stockQuantity")) {
+    stockQuantity = Number(input.stockQuantity);
+    if (!Number.isInteger(stockQuantity) || stockQuantity < 0) {
+      throw createServiceError("Stock quantity must be a whole number of 0 or greater.", 400);
+    }
+  } else if (!partial) {
+    stockQuantity = 0;
   }
 
   return {
@@ -51,9 +70,9 @@ function toRobotKitWriteData(input) {
     slug: input.slug || slugify(input.name),
     description: input.description,
     sku: input.sku || null,
-    price: Number(input.price),
+    price,
     level: input.level,
-    stockQuantity: Math.floor(stockQuantity),
+    stockQuantity,
     image: input.image || null,
     featured: input.featured ?? false
   };
@@ -108,7 +127,7 @@ export async function createRobotKit(input) {
 }
 
 export async function updateRobotKit(id, input) {
-  return updateRobotKitRecord(id, toRobotKitWriteData(input));
+  return updateRobotKitRecord(id, toRobotKitWriteData(input, { partial: true }));
 }
 
 export async function deleteRobotKit(id) {

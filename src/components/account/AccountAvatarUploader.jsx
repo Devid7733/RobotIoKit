@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
+import { isOptimizableImageUrl } from "@/lib/imageHosts.mjs";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { toast } from "sonner";
@@ -114,7 +115,7 @@ export default function AccountAvatarUploader({ user }) {
           {previewUrl ? (
             <img src={previewUrl} alt="" className="h-full w-full object-cover" />
           ) : avatarUrl ? (
-            <Image src={avatarUrl} alt="" fill sizes="80px" className="object-cover" />
+            <Image src={avatarUrl} unoptimized={!isOptimizableImageUrl(avatarUrl)} alt="" fill sizes="80px" className="object-cover" />
           ) : (
             getInitials(user)
           )}

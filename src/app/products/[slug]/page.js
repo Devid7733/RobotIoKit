@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import Image from "next/image";
+import { isOptimizableImageUrl } from "@/lib/imageHosts.mjs";
 import Link from "next/link";
 import HybridRecommendations from "@/components/storefront/HybridRecommendations";
 import ProductPurchasePanel from "@/components/storefront/ProductPurchasePanel";
@@ -86,6 +87,7 @@ export default async function ProductDetailPage({ params }) {
             <div className="relative h-[22rem] overflow-hidden rounded-[18px] border border-slate-200 bg-slate-50 shadow-[0_14px_34px_rgba(15,23,42,0.05)] sm:h-[30rem]">
               <Image
                 src={product.image}
+                unoptimized={!isOptimizableImageUrl(product.image)}
                 alt={product.name}
                 fill
                 sizes="(max-width: 1024px) 100vw, 50vw"
@@ -100,7 +102,7 @@ export default async function ProductDetailPage({ params }) {
                     key={`${image}-${index}`}
                     className="relative h-16 overflow-hidden rounded-xl border border-slate-200 shadow-[0_8px_20px_rgba(15,23,42,0.05)] sm:h-20"
                   >
-                    <Image src={image} alt={`${product.name} thumbnail ${index + 1}`} fill sizes="120px" className="object-cover" />
+                    <Image src={image} unoptimized={!isOptimizableImageUrl(image)} alt={`${product.name} thumbnail ${index + 1}`} fill sizes="120px" className="object-cover" />
                   </div>
                 ))}
               </div>

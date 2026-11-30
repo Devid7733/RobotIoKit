@@ -322,7 +322,43 @@ function mapProductRecord(product) {
   };
 }
 
-function toProductWriteData(input) {
+function createServiceError(message, status) {
+  const error = new Error(message);
+  error.status = status;
+  return error;
+}
+
+function hasField(input, field) {
+  return Object.prototype.hasOwnProperty.call(input, field) && input[field] !== undefined && input[field] !== null && input[field] !== "";
+}
+
+// Validates price/stock. On partial updates, fields that are absent are left
+// undefined so Prisma keeps the stored value instead of writing NaN.
+function readProductNumbers(input, { partial }) {
+  let price;
+  let stock;
+
+  if (hasField(input, "price") || !partial) {
+    price = Number(input.price);
+    if (!Number.isFinite(price) || price < 0) {
+      throw createServiceError("Price must be a number of 0 or greater.", 400);
+    }
+  }
+
+  if (hasField(input, "stock")) {
+    stock = Number(input.stock);
+    if (!Number.isInteger(stock) || stock < 0) {
+      throw createServiceError("Stock must be a whole number of 0 or greater.", 400);
+    }
+  } else if (!partial) {
+    stock = 0;
+  }
+
+  return { price, stock };
+}
+
+function toProductWriteData(input, { partial = false } = {}) {
+  const { price, stock } = readProductNumbers(input, { partial });
   const description = typeof input.description === "string" ? input.description : "";
   const hasVoltages = Object.prototype.hasOwnProperty.call(input, "voltages");
   const hasVoltage = Object.prototype.hasOwnProperty.call(input, "voltage");
@@ -337,8 +373,8 @@ function toProductWriteData(input) {
     slug: input.slug || slugify(input.name),
     description: description.trim() ? description : "",
     sku: input.sku || null,
-    price: Number(input.price),
-    stock: Number(input.stock ?? 0),
+    price,
+    stock,
     imageUrl: input.imageUrl ?? input.image ?? null,
     images: Array.isArray(input.images) ? input.images.filter(Boolean) : undefined,
     voltages,
@@ -468,7 +504,7 @@ export async function getProductById(id) {
 }
 
 export async function updateProduct(id, input) {
-  const product = await updateProductRecord(id, toProductWriteData(input));
+  const product = await updateProductRecord(id, toProductWriteData(input, { partial: true }));
   return mapProductRecord(product);
 }
 
@@ -873,8 +909,11 @@ export async function getAlsoBoughtProducts(productId, limit = 6) {
   }));
 }
 
+export const MAX_STOREFRONT_LIST_LIMIT = 48;
+
 export async function listFeaturedStorefrontProducts(limit = 8) {
-  const [products, bestSellerIds] = await Promise.all([findFeaturedProducts(limit), getBestSellerProductIds()]);
+  const safeLimit = Math.min(MAX_STOREFRONT_LIST_LIMIT, Math.max(1, Math.floor(Number(limit) || 8)));
+  const [products, bestSellerIds] = await Promise.all([findFeaturedProducts(safeLimit), getBestSellerProductIds()]);
   return products.map((product) => enrichProduct(product, bestSellerIds));
 }
 

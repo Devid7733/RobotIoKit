@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { isOptimizableImageUrl } from "@/lib/imageHosts.mjs";
 import Link from "next/link";
 import AddToCartButton from "@/components/storefront/AddToCartButton";
 import Icon from "@/components/common/Icon";
@@ -187,6 +188,7 @@ export default async function ProductsPage({ searchParams }) {
                       <Link href={`/products/${product.slug}`} className="relative block h-56 overflow-hidden bg-slate-100">
                         <Image
                           src={product.image}
+                          unoptimized={!isOptimizableImageUrl(product.image)}
                           alt={product.name}
                           fill
                           sizes="(max-width: 768px) 100vw, (max-width: 1280px) 50vw, 25vw"

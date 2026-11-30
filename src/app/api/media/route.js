@@ -6,8 +6,48 @@ import { randomUUID } from "crypto";
 import path from "path";
 
 import { toClientErrorMessage } from "@/lib/apiError";
-const allowedTypes = new Set(["image/jpeg", "image/png", "image/webp", "image/gif"]);
 const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5 MB
+// Allow a little headroom for multipart boundaries/headers before rejecting on Content-Length.
+const MAX_REQUEST_SIZE = MAX_FILE_SIZE + 64 * 1024;
+const BLOB_HOST_SUFFIX = ".public.blob.vercel-storage.com";
+
+/**
+ * Detects the real image type from the file's magic bytes. The browser-supplied
+ * MIME type and file name are client-controlled and must not be trusted.
+ * Only raster formats are allowed (no SVG/HTML, which could carry scripts).
+ */
+function detectImageType(bytes) {
+  const startsWith = (signature, offset = 0) =>
+    bytes.length >= offset + signature.length &&
+    signature.every((byte, index) => bytes[offset + index] === byte);
+  const ascii = (text) => Array.from(text, (char) => char.charCodeAt(0));
+
+  if (startsWith([0xff, 0xd8, 0xff])) return { contentType: "image/jpeg", extension: ".jpg" };
+  if (startsWith([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) {
+    return { contentType: "image/png", extension: ".png" };
+  }
+  if (startsWith(ascii("RIFF")) && startsWith(ascii("WEBP"), 8)) {
+    return { contentType: "image/webp", extension: ".webp" };
+  }
+  if (startsWith(ascii("GIF87a")) || startsWith(ascii("GIF89a"))) {
+    return { contentType: "image/gif", extension: ".gif" };
+  }
+
+  return null;
+}
+
+function isManagedUploadUrl(value) {
+  try {
+    const url = new URL(value);
+    return (
+      url.protocol === "https:" &&
+      url.hostname.endsWith(BLOB_HOST_SUFFIX) &&
+      url.pathname.startsWith("/uploads/")
+    );
+  } catch {
+    return false;
+  }
+}
 
 async function ensureAdmin() {
   const session = await auth();
@@ -86,18 +126,19 @@ export async function POST(request) {
     const unauthorized = await ensureAdmin();
     if (unauthorized) return unauthorized;
 
+    const contentLength = Number(request.headers.get("content-length") || 0);
+    if (contentLength > MAX_REQUEST_SIZE) {
+      return NextResponse.json(
+        { ok: false, message: "Image must be smaller than 5 MB." },
+        { status: 413 }
+      );
+    }
+
     const formData = await request.formData();
     const file = formData.get("file");
 
     if (!(file instanceof File)) {
       return NextResponse.json({ ok: false, message: "Image file is required." }, { status: 400 });
-    }
-
-    if (!allowedTypes.has(file.type)) {
-      return NextResponse.json(
-        { ok: false, message: "Only JPG, PNG, WEBP, and GIF files are supported." },
-        { status: 400 }
-      );
     }
 
     if (file.size > MAX_FILE_SIZE) {
@@ -107,11 +148,24 @@ export async function POST(request) {
       );
     }
 
-    const extension = path.extname(file.name) || ".png";
-    const fileName = `${Date.now()}-${randomUUID()}${extension}`;
     const buffer = await file.arrayBuffer();
+    const header = new Uint8Array(buffer, 0, Math.min(buffer.byteLength, 16));
+    const detectedType = detectImageType(header);
 
-    const blob = await put(`uploads/${fileName}`, buffer, { access: "public" });
+    if (!detectedType) {
+      return NextResponse.json(
+        { ok: false, message: "Only JPG, PNG, WEBP, and GIF files are supported." },
+        { status: 400 }
+      );
+    }
+
+    // Extension and content type come from the detected bytes, never from file.name/file.type.
+    const fileName = `${Date.now()}-${randomUUID()}${detectedType.extension}`;
+
+    const blob = await put(`uploads/${fileName}`, buffer, {
+      access: "public",
+      contentType: detectedType.contentType
+    });
 
     return NextResponse.json(
       { ok: true, data: { name: fileName, url: blob.url } },
@@ -134,7 +188,7 @@ export async function DELETE(request) {
     const url = searchParams.get("url");
     const force = searchParams.get("force") === "1";
 
-    if (!url || !url.startsWith("https://") || !url.includes("blob.vercel-storage.com")) {
+    if (!url || !isManagedUploadUrl(url)) {
       return NextResponse.json({ ok: false, message: "Valid media URL is required." }, { status: 400 });
     }
 

@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import Image from "next/image";
+import { isOptimizableImageUrl } from "@/lib/imageHosts.mjs";
 import Link from "next/link";
 import AddToCartButton from "@/components/storefront/AddToCartButton";
 import Icon from "@/components/common/Icon";
@@ -30,6 +31,7 @@ function ProductResultCard({ product }) {
         <Link href={`/products/${product.slug}`} className="relative block h-56 overflow-hidden bg-slate-100">
           <Image
             src={product.image}
+            unoptimized={!isOptimizableImageUrl(product.image)}
             alt={product.name}
             fill
             sizes="(max-width: 768px) 100vw, (max-width: 1280px) 50vw, 33vw"
@@ -80,6 +82,7 @@ function RobotKitResultCard({ kit }) {
       <div className="relative h-64 overflow-hidden bg-slate-100">
         <Image
           src={kit.image}
+          unoptimized={!isOptimizableImageUrl(kit.image)}
           alt={kit.name}
           fill
           sizes="(max-width: 1024px) 100vw, 50vw"

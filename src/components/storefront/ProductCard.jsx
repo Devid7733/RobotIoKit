@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { isOptimizableImageUrl } from "@/lib/imageHosts.mjs";
 import Link from "next/link";
 import AddToCartButton from "@/components/storefront/AddToCartButton";
 
@@ -31,6 +32,7 @@ export default function ProductCard({ item }) {
         </div>
         <Image
           src={item.image}
+          unoptimized={!isOptimizableImageUrl(item.image)}
           alt={item.name}
           fill
           sizes="(max-width: 768px) 100vw, (max-width: 1280px) 50vw, 25vw"

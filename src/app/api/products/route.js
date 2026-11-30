@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { toClientErrorMessage } from "@/lib/apiError";
 import {
+  MAX_STOREFRONT_LIST_LIMIT,
   createProduct,
   listAdminProducts,
   listFeaturedStorefrontProducts,
@@ -31,10 +32,11 @@ export async function GET(request) {
     const minPrice = searchParams.get("minPrice") || undefined;
     const inStock = searchParams.get("inStock") === "true";
     const featuredOnly = searchParams.get("featured") === "true";
-    const limitValue = Number(searchParams.get("limit") || 0);
+    const limitValue = Math.floor(Number(searchParams.get("limit") || 0));
+    const featuredLimit = limitValue > 0 ? Math.min(limitValue, MAX_STOREFRONT_LIST_LIMIT) : 8;
 
     const products = featuredOnly
-      ? await listFeaturedStorefrontProducts(limitValue > 0 ? limitValue : 8)
+      ? await listFeaturedStorefrontProducts(featuredLimit)
       : await listStorefrontProducts(categorySlug, voltage, search, maxPrice, minPrice, inStock);
 
     return NextResponse.json({ ok: true, data: products });
@@ -67,7 +69,7 @@ export async function POST(request) {
         ok: false,
         message: toClientErrorMessage(error, "Unable to create product.")
       },
-      { status: 500 }
+      { status: error?.status || 500 }
     );
   }
 }

@@ -34,7 +34,7 @@ export async function PATCH(request, { params }) {
 
     return NextResponse.json({ ok: true, data: product });
   } catch (error) {
-    return NextResponse.json({ ok: false, message: getErrorMessage(error) }, { status: 500 });
+    return NextResponse.json({ ok: false, message: getErrorMessage(error) }, { status: error?.status || 500 });
   }
 }
 

@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import Image from "next/image";
+import { isOptimizableImageUrl } from "@/lib/imageHosts.mjs";
 import Link from "next/link";
 import RobotKitPurchasePanel from "@/components/storefront/RobotKitPurchasePanel";
 import StorefrontShell from "@/components/storefront/StorefrontShell";
@@ -96,6 +97,7 @@ export default async function RobotKitDetailPage({ params }) {
             {kit.image ? (
               <Image
                 src={kit.image}
+                unoptimized={!isOptimizableImageUrl(kit.image)}
                 alt={kit.name}
                 fill
                 sizes="(max-width: 1024px) 100vw, 50vw"

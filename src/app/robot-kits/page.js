@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { isOptimizableImageUrl } from "@/lib/imageHosts.mjs";
 import Link from "next/link";
 import AddToCartButton from "@/components/storefront/AddToCartButton";
 import PriceRangeFilter from "@/components/storefront/PriceRangeFilter";
@@ -199,6 +200,7 @@ export default async function RobotKitsPage({ searchParams }) {
                   >
                     <Image
                       src={kit.image}
+                      unoptimized={!isOptimizableImageUrl(kit.image)}
                       alt={kit.name}
                       fill
                       sizes="(max-width: 1024px) 100vw, 33vw"

@@ -1,3 +1,5 @@
+import { imageRemotePatterns } from "./src/lib/imageHosts.mjs";
+
 /** @type {import('next').NextConfig} */
 
 const securityHeaders = [
@@ -12,15 +14,10 @@ const securityHeaders = [
 const nextConfig = {
   poweredByHeader: false,
   images: {
-    remotePatterns: [
-      // Product/robot-kit imageUrl values are admin-entered and reference a mix of
-      // hosts (Vercel Blob, Unsplash, external supplier CDNs from seed data), so a
-      // wildcard is used here rather than enumerating every possible source.
-      {
-        protocol: "https",
-        hostname: "**"
-      }
-    ]
+    // Only these hosts go through the image optimizer. Admin-entered URLs on
+    // other hosts are rendered with `unoptimized` (see src/lib/imageHosts.mjs),
+    // so /_next/image cannot be used as an open proxy.
+    remotePatterns: imageRemotePatterns
   },
   async headers() {
     return [{ source: "/(.*)", headers: securityHeaders }];

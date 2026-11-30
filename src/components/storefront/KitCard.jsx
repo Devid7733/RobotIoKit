@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { isOptimizableImageUrl } from "@/lib/imageHosts.mjs";
 import Link from "next/link";
 
 export default function KitCard({ item }) {
@@ -20,6 +21,7 @@ export default function KitCard({ item }) {
         </div>
         <Image
           src={item.image}
+          unoptimized={!isOptimizableImageUrl(item.image)}
           alt={item.name}
           fill
           sizes="(max-width: 1024px) 100vw, 33vw"

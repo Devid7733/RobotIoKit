@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { isOptimizableImageUrl } from "@/lib/imageHosts.mjs";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { RelatedProductsSkeleton } from "@/components/ui/skeletons";
@@ -73,6 +74,7 @@ export default function HybridRecommendations({ productId, limit = 8 }) {
             <div className="relative h-44 overflow-hidden bg-slate-100">
               <Image
                 src={product.image}
+                unoptimized={!isOptimizableImageUrl(product.image)}
                 alt={product.name}
                 fill
                 sizes="(max-width: 768px) 100vw, (max-width: 1280px) 50vw, 25vw"
