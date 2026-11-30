@@ -84,7 +84,6 @@ Open `http://localhost:3000`.
 npm run dev              # Start the Next.js development server
 npm run build            # Build the production app
 npm run start            # Start the production server after building
-npm run lint             # Run Next lint
 npx prisma generate      # Generate Prisma Client (also runs automatically on npm install)
 npm run prisma:migrate   # Create/apply a development migration
 npm run prisma:seed      # Seed categories, products, robot kits, and sample data
