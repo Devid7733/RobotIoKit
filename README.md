@@ -141,3 +141,7 @@ Setting `CHATBOT_AI_ENABLED=true` plus a valid `SEA_LION_API_KEY` (no local mode
 The AI reply always falls back to the deterministic reply if the SEA-LION API is unavailable or disabled, so `/api/chatbot` never hard-fails on AI outages.
 
 `POST /api/chatbot` streams newline-delimited JSON events: a `meta` event first (matched catalog items, follow-up prompts, detected language, news items), then one or more `text` events (response deltas), then a final `done` event (optionally with a cleaned full-text version), or an `error` event if something failed.
+
+## License
+
+Released under the [MIT License](LICENSE).
