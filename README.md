@@ -42,51 +42,10 @@ npm install
 
 ### 2. Configure Environment
 
-Create a `.env` file in the project root:
+Copy the example environment file and fill in your own values:
 
-```env
-DATABASE_URL="postgresql://USER:PASSWORD@HOST:PORT/DATABASE?schema=public"
-DIRECT_URL="postgresql://USER:PASSWORD@HOST:PORT/DATABASE?schema=public"
-NEXTAUTH_SECRET="replace-with-a-long-random-secret"
-NEXTAUTH_URL="http://localhost:3000"
-NEXT_PUBLIC_SITE_URL="http://localhost:3000"
-
-# SEA-LION AI chatbot (optional — chatbot works with deterministic rules alone if unset)
-CHATBOT_AI_ENABLED=false
-SEA_LION_API_KEY="replace-with-sea-lion-api-key"
-SEA_LION_MODEL="aisingapore/Qwen-SEA-LION-v4-32B-IT"
-CHATBOT_NEWS_ENABLED=true
-NEWS_CACHE_TTL_MINUTES=30
-
-# Bakong KHQR payments
-KHQR_MERCHANT_NAME="RobotIoKit"
-KHQR_ACCOUNT_ID="merchant@bank"
-KHQR_BANK_NAME="Your Bank"
-KHQR_CITY="Phnom Penh"
-KHQR_CURRENCY="USD"
-KHQR_PAYMENT_EXPIRY_MINUTES="5"
-BAKONG_API_BASE_URL="https://api-bakong.nbc.gov.kh"
-BAKONG_API_KEY="replace-with-bakong-open-api-token"
-BAKONG_MERCHANT_ID="replace-with-bakong-merchant-id"
-
-# Optional merchant KHQR fields if Bakong/bank provides them
-KHQR_MERCHANT_ID=""
-KHQR_ACQUIRING_BANK=""
-KHQR_MERCHANT_CATEGORY_CODE="5999"
-KHQR_STORE_LABEL="RobotIoKit"
-KHQR_TERMINAL_LABEL="WEB"
-
-# Seed admin account (used by npm run prisma:seed)
-SEED_ADMIN_EMAIL="admin@example.com"
-SEED_ADMIN_PASSWORD="replace-with-a-strong-password"
-
-# Email (OTP verification / password reset)
-EMAIL_SERVER_USER="your-smtp-username"
-EMAIL_SERVER_PASSWORD="your-smtp-password"
-EMAIL_FROM="RobotIoKit <no-reply@example.com>"
-
-# Vercel Blob storage (admin media uploads, account avatars)
-BLOB_READ_WRITE_TOKEN="replace-with-vercel-blob-read-write-token"
+```bash
+cp .env.example .env
 ```
 
 `DATABASE_URL` and `NEXTAUTH_SECRET` are required for normal local development. KHQR generation requires the `KHQR_*` merchant values; automatic payment verification also requires `BAKONG_API_KEY`. `SEA_LION_API_KEY` (plus `CHATBOT_AI_ENABLED=true`) unlocks streamed AI tutor answers, robot news, and smarter recommendations — the chatbot still works with deterministic catalog rules alone if it's unset. `EMAIL_SERVER_*`/`EMAIL_FROM` are required for registration OTP and password-reset emails to send. `BLOB_READ_WRITE_TOKEN` is required for admin product/robot-kit media uploads and account avatar uploads (both use Vercel Blob storage) — Vercel injects this automatically when deployed on Vercel; for local development, pull it from your Vercel project's Storage settings (or run `vercel env pull`).
@@ -129,6 +88,7 @@ npm run lint             # Run Next lint
 npx prisma generate      # Generate Prisma Client (also runs automatically on npm install)
 npm run prisma:migrate   # Create/apply a development migration
 npm run prisma:seed      # Seed categories, products, robot kits, and sample data
+node scripts/chatbot-smoke.js   # Chatbot smoke tests against a running dev server (CHATBOT_SMOKE_URL overrides the default http://localhost:3000)
 ```
 
 ## Project Structure
@@ -163,8 +123,7 @@ The refactor is intentionally incremental. Preserve existing API contracts, fron
 ## Important Development Notes
 
 - Use small, bounded changes instead of broad rewrites.
-- Read `AGENTS.md`, `docs/project-context.md`, and `docs/refactor-status.md` before architecture work.
-- Update `docs/refactor-status.md` after each completed refactor or feature task.
+- See `docs/project-context.md` and `docs/roadmap.md` for architecture context and planned work. The full ERD lives in `docs/robot-iokit-complete-erd.drawio`.
 - Run `npm run build` after code changes when possible.
 - If `npx prisma generate` fails on Windows with an `EPERM` error, close processes that may be locking Prisma's native engine file and run it again.
 

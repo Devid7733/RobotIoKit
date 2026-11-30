@@ -1,4 +1,4 @@
-﻿const { PrismaClient, UserRole } = require("@prisma/client");
+const { PrismaClient, UserRole } = require("@prisma/client");
 const { randomBytes, scryptSync } = require("crypto");
 
 const prisma = new PrismaClient();
@@ -19,12 +19,12 @@ function slugify(value) {
 }
 
 async function main() {
-  // â”€â”€ Categories â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ── Categories ─────────────────────────────────────────────────────────────
   const categories = [
     {
       name: "Controllers",
       slug: "controllers",
-      description: "Development boards and microcontroller modules â€” the brains of your robot.",
+      description: "Development boards and microcontroller modules — the brains of your robot.",
     },
     {
       name: "Sensors",
@@ -64,14 +64,14 @@ async function main() {
   const allCategories = await prisma.category.findMany();
   const categoryMap = Object.fromEntries(allCategories.map((c) => [c.name, c.id]));
 
-  // â”€â”€ Products â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ── Products ───────────────────────────────────────────────────────────────
   // voltages field: simple normalized compatibility values used for filtering and badges.
   // specifications[].{label:"Voltage"}: detailed range shown on the product detail page.
   const products = [
 
-    // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+    // ════════════════════════════════════════════════════════════════
     // CONTROLLERS
-    // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+    // ════════════════════════════════════════════════════════════════
     {
       name: "ESP32 Dev Board",
       slug: "esp32-dev-board",
@@ -98,7 +98,7 @@ async function main() {
       slug: "arduino-uno-r3",
       sku: "CTRL-UNO-009",
       category: "Controllers",
-      description: "The most popular beginner microcontroller board for robotics. Operates at 5V; accepts 7â€“12V on the barrel jack input.",
+      description: "The most popular beginner microcontroller board for robotics. Operates at 5V; accepts 7–12V on the barrel jack input.",
       price: 10.50,
       stock: 55,
       voltages: ["5V"],
@@ -108,7 +108,7 @@ async function main() {
       features: ["ATmega328P @ 16 MHz", "14 digital I/O pins (6 PWM)", "6 analog inputs", "USB serial programming"],
       compatibility: ["L298N Dual Motor Driver", "HC-SR04 Ultrasonic Sensor", "SG90 Micro Servo Motor", "TCRT5000 Line Tracking Sensor"],
       specifications: [
-        { label: "Voltage", value: "5V operating; 7â€“12V barrel jack input" },
+        { label: "Voltage", value: "5V operating; 7–12V barrel jack input" },
         { label: "CPU", value: "ATmega328P @ 16 MHz" },
         { label: "Digital I/O", value: "14 pins (6 PWM)" },
         { label: "Flash", value: "32 KB" },
@@ -119,21 +119,21 @@ async function main() {
       slug: "arduino-nano",
       sku: "CTRL-NANO-010",
       category: "Controllers",
-      description: "Compact breadboard-friendly Arduino for small robot builds. Operates at 5V; can accept 7â€“12V on the Vin pin.",
+      description: "Compact breadboard-friendly Arduino for small robot builds. Operates at 5V; can accept 7–12V on the Vin pin.",
       price: 7.20,
       stock: 60,
       voltages: ["5V"],
       featured: false,
       badge: "Compact",
       imageUrl: "https://placehold.co/400x300/1e293b/60a5fa?text=Arduino+Nano",
-      overview: "The Arduino Nano fits directly on a breadboard â€” ideal for compact line-following robots and tight chassis builds.",
+      overview: "The Arduino Nano fits directly on a breadboard — ideal for compact line-following robots and tight chassis builds.",
       features: ["ATmega328P @ 16 MHz", "Breadboard-compatible footprint", "Mini-USB programming", "22 I/O pins total"],
       compatibility: ["400-Point Mini Breadboard", "HC-SR04 Ultrasonic Sensor", "L298N Dual Motor Driver", "DHT11 Temperature & Humidity Sensor"],
       specifications: [
-        { label: "Voltage", value: "5V operating; 7â€“12V via Vin pin" },
+        { label: "Voltage", value: "5V operating; 7–12V via Vin pin" },
         { label: "CPU", value: "ATmega328P @ 16 MHz" },
         { label: "Digital I/O", value: "22 pins total" },
-        { label: "Size", value: "18 Ã— 45 mm" },
+        { label: "Size", value: "18 × 45 mm" },
       ],
     },
     {
@@ -141,7 +141,7 @@ async function main() {
       slug: "arduino-mega-2560",
       sku: "CTRL-MEGA-011",
       category: "Controllers",
-      description: "High I/O controller for complex multi-motor robot builds. Operates at 5V; accepts 7â€“12V on the barrel jack.",
+      description: "High I/O controller for complex multi-motor robot builds. Operates at 5V; accepts 7–12V on the barrel jack.",
       price: 18.90,
       stock: 22,
       voltages: ["5V"],
@@ -152,7 +152,7 @@ async function main() {
       features: ["ATmega2560 @ 16 MHz", "54 digital I/O (15 PWM)", "16 analog inputs", "4 hardware UARTs"],
       compatibility: ["A4988 Stepper Motor Driver", "28BYJ-48 Stepper Motor", "L298N Dual Motor Driver", "PWM Servo Control Board"],
       specifications: [
-        { label: "Voltage", value: "5V operating; 7â€“12V barrel jack input" },
+        { label: "Voltage", value: "5V operating; 7–12V barrel jack input" },
         { label: "CPU", value: "ATmega2560 @ 16 MHz" },
         { label: "Digital I/O", value: "54 pins (15 PWM)" },
         { label: "Flash", value: "256 KB" },
@@ -170,7 +170,7 @@ async function main() {
       featured: false,
       badge: "Versatile",
       imageUrl: "https://placehold.co/400x300/1e293b/60a5fa?text=Raspberry+Pi+Pico",
-      overview: "The Pi Pico delivers dual-core performance at low cost â€” ideal for MicroPython robotics experiments and sensor builds.",
+      overview: "The Pi Pico delivers dual-core performance at low cost — ideal for MicroPython robotics experiments and sensor builds.",
       features: ["Dual-core ARM Cortex-M0+ @ 133 MHz", "264 KB SRAM / 2 MB Flash", "26 GPIO pins", "MicroPython + C/C++ support"],
       compatibility: ["TB6612FNG Motor Driver", "HC-SR04 Ultrasonic Sensor", "SG90 Micro Servo Motor", "NRF24L01 Wireless Module"],
       specifications: [
@@ -203,9 +203,9 @@ async function main() {
       ],
     },
 
-    // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+    // ════════════════════════════════════════════════════════════════
     // SENSORS
-    // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+    // ════════════════════════════════════════════════════════════════
     {
       name: "HC-SR04 Ultrasonic Sensor",
       slug: "ultrasonic-distance-sensor",
@@ -219,11 +219,11 @@ async function main() {
       badge: "Beginner",
       imageUrl: "https://placehold.co/400x300/134e4a/34d399?text=HC-SR04+Ultrasonic",
       overview: "The HC-SR04 is the go-to sensor for obstacle detection in beginner robot builds, compatible with all major controllers.",
-      features: ["2 cm to 400 cm range", "Trigger + Echo interface", "Â±3 mm accuracy", "Breadboard compatible"],
+      features: ["2 cm to 400 cm range", "Trigger + Echo interface", "±3 mm accuracy", "Breadboard compatible"],
       compatibility: ["Arduino Uno R3", "ESP32 Dev Board", "NodeMCU ESP8266", "L298N Dual Motor Driver"],
       specifications: [
         { label: "Voltage", value: "5V DC" },
-        { label: "Range", value: "2 cm â€“ 400 cm" },
+        { label: "Range", value: "2 cm – 400 cm" },
         { label: "Interface", value: "Digital (Trigger + Echo)" },
         { label: "Frequency", value: "40 kHz ultrasonic" },
       ],
@@ -244,8 +244,8 @@ async function main() {
       features: ["Adjustable sensitivity via potentiometer", "Digital output", "3.3V to 5V compatible", "Pairs well with L298N"],
       compatibility: ["Arduino Uno R3", "ESP32 Dev Board", "L298N Dual Motor Driver", "4WD Robot Car Chassis"],
       specifications: [
-        { label: "Voltage", value: "3.3V â€“ 5V supply range" },
-        { label: "Range", value: "2 cm â€“ 30 cm adjustable" },
+        { label: "Voltage", value: "3.3V – 5V supply range" },
+        { label: "Range", value: "2 cm – 30 cm adjustable" },
         { label: "Output", value: "Digital HIGH / LOW" },
         { label: "Detection", value: "Reflected IR beam" },
       ],
@@ -266,7 +266,7 @@ async function main() {
       features: ["Black/white surface detection", "Analog + digital output", "Compact module form", "Pairs in arrays for accuracy"],
       compatibility: ["Arduino Uno R3", "Arduino Nano", "L298N Dual Motor Driver", "4WD Robot Car Chassis"],
       specifications: [
-        { label: "Voltage", value: "3.3V â€“ 5V supply range" },
+        { label: "Voltage", value: "3.3V – 5V supply range" },
         { label: "Output", value: "Analog + Digital" },
         { label: "Detection", value: "IR reflectance on surface" },
         { label: "Use Case", value: "Line following robots" },
@@ -284,14 +284,14 @@ async function main() {
       featured: false,
       badge: "IMU",
       imageUrl: "https://placehold.co/400x300/134e4a/34d399?text=MPU6050+Gyroscope",
-      overview: "The MPU6050 measures tilt, rotation, and acceleration over I2C â€” used in self-balancing robots and drone stabilization.",
-      features: ["3-axis gyroscope + 3-axis accelerometer", "I2C interface", "DMP hardware processing", "Â±2g to Â±16g range"],
+      overview: "The MPU6050 measures tilt, rotation, and acceleration over I2C — used in self-balancing robots and drone stabilization.",
+      features: ["3-axis gyroscope + 3-axis accelerometer", "I2C interface", "DMP hardware processing", "±2g to ±16g range"],
       compatibility: ["Arduino Uno R3", "ESP32 Dev Board", "Raspberry Pi Pico", "Arduino Mega 2560"],
       specifications: [
-        { label: "Voltage", value: "3.3V native; module accepts 3.3Vâ€“5V" },
+        { label: "Voltage", value: "3.3V native; module accepts 3.3V–5V" },
         { label: "Interface", value: "I2C (400 kHz)" },
-        { label: "Gyro Range", value: "Â±250/500/1000/2000 Â°/s" },
-        { label: "Accel Range", value: "Â±2/4/8/16g" },
+        { label: "Gyro Range", value: "±250/500/1000/2000 °/s" },
+        { label: "Accel Range", value: "±2/4/8/16g" },
       ],
     },
     {
@@ -307,12 +307,12 @@ async function main() {
       badge: "Beginner",
       imageUrl: "https://placehold.co/400x300/134e4a/34d399?text=DHT11+Sensor",
       overview: "The DHT11 measures ambient temperature and humidity, widely used in IoT sensor nodes and smart environment projects.",
-      features: ["Single-wire digital output", "Temperature 0â€“50Â°C Â±2Â°C", "Humidity 20â€“80% RH Â±5%", "No calibration needed"],
+      features: ["Single-wire digital output", "Temperature 0–50°C ±2°C", "Humidity 20–80% RH ±5%", "No calibration needed"],
       compatibility: ["Arduino Uno R3", "ESP32 Dev Board", "NodeMCU ESP8266", "Raspberry Pi Pico"],
       specifications: [
-        { label: "Voltage", value: "3.3V â€“ 5V supply range" },
-        { label: "Temperature", value: "0â€“50Â°C Â±2Â°C" },
-        { label: "Humidity", value: "20â€“80% RH Â±5%" },
+        { label: "Voltage", value: "3.3V – 5V supply range" },
+        { label: "Temperature", value: "0–50°C ±2°C" },
+        { label: "Humidity", value: "20–80% RH ±5%" },
         { label: "Interface", value: "Single-wire digital" },
       ],
     },
@@ -332,9 +332,9 @@ async function main() {
       features: ["7 m detection range", "Adjustable delay and sensitivity", "Digital output", "Wide-angle Fresnel lens"],
       compatibility: ["Arduino Uno R3", "ESP32 Dev Board", "NodeMCU ESP8266", "Mini OLED Display"],
       specifications: [
-        { label: "Voltage", value: "5V â€“ 20V DC supply range" },
+        { label: "Voltage", value: "5V – 20V DC supply range" },
         { label: "Range", value: "Up to 7 m" },
-        { label: "Angle", value: "~120Â°" },
+        { label: "Angle", value: "~120°" },
         { label: "Output", value: "Digital HIGH on motion" },
       ],
     },
@@ -350,36 +350,36 @@ async function main() {
       featured: false,
       badge: "Safety",
       imageUrl: "https://placehold.co/400x300/134e4a/34d399?text=MQ-2+Gas+Sensor",
-      overview: "The MQ-2 detects LPG, propane, methane, alcohol, hydrogen, and smoke â€” useful in IoT safety monitoring robots.",
+      overview: "The MQ-2 detects LPG, propane, methane, alcohol, hydrogen, and smoke — useful in IoT safety monitoring robots.",
       features: ["Multi-gas detection", "Analog + digital output", "Onboard heating element", "Adjustable threshold via potentiometer"],
       compatibility: ["Arduino Uno R3", "ESP32 Dev Board", "NodeMCU ESP8266", "Mini OLED Display"],
       specifications: [
         { label: "Voltage", value: "5V DC" },
         { label: "Detects", value: "LPG, smoke, H2, alcohol, methane" },
-        { label: "Output", value: "Analog 0â€“5V + Digital" },
+        { label: "Output", value: "Analog 0–5V + Digital" },
         { label: "Preheat Time", value: "~20 seconds" },
       ],
     },
 
-    // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+    // ════════════════════════════════════════════════════════════════
     // MOTORS & DRIVERS
-    // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+    // ════════════════════════════════════════════════════════════════
     {
       name: "L298N Dual Motor Driver",
       slug: "dual-h-bridge-motor-driver",
       sku: "DRV-HBRG-003",
       category: "Motors & Drivers",
-      description: "Classic L298N H-bridge motor driver for two DC motors. Logic input at 5V; motor supply accepts 5Vâ€“35V.",
+      description: "Classic L298N H-bridge motor driver for two DC motors. Logic input at 5V; motor supply accepts 5V–35V.",
       price: 4.90,
       stock: 50,
       voltages: ["5V", "12V"],
       featured: true,
       imageUrl: "https://placehold.co/400x300/422006/fbbf24?text=L298N+Motor+Driver",
       overview: "The L298N is the standard motor driver for Arduino and ESP32 robot cars, controlling two DC motors with direction and speed via PWM.",
-      features: ["Dual H-bridge (2 DC motors)", "PWM speed control", "Motor supply 5Vâ€“35V", "Built-in 5V regulator for logic"],
+      features: ["Dual H-bridge (2 DC motors)", "PWM speed control", "Motor supply 5V–35V", "Built-in 5V regulator for logic"],
       compatibility: ["Arduino Uno R3", "ESP32 Dev Board", "TT DC Gear Motor", "4WD Robot Car Chassis"],
       specifications: [
-        { label: "Voltage", value: "5V logic in; motor supply 5Vâ€“35V" },
+        { label: "Voltage", value: "5V logic in; motor supply 5V–35V" },
         { label: "Peak Current", value: "2A per channel" },
         { label: "Control", value: "PWM + direction pins" },
         { label: "Channels", value: "2 DC motors" },
@@ -390,21 +390,21 @@ async function main() {
       slug: "tb6612fng-motor-driver",
       sku: "DRV-TB66-020",
       category: "Motors & Drivers",
-      description: "Compact dual-motor MOSFET driver compatible with 3.3V logic from ESP32 and Raspberry Pi. Motor supply 2.5Vâ€“13.5V.",
+      description: "Compact dual-motor MOSFET driver compatible with 3.3V logic from ESP32 and Raspberry Pi. Motor supply 2.5V–13.5V.",
       price: 5.50,
       stock: 35,
       voltages: ["3.3V", "5V"],
       featured: false,
       badge: "Efficient",
       imageUrl: "https://placehold.co/400x300/422006/fbbf24?text=TB6612FNG+Driver",
-      overview: "The TB6612FNG drives two DC motors with MOSFET H-bridges â€” runs cooler and more efficiently than the L298N at lower voltages.",
+      overview: "The TB6612FNG drives two DC motors with MOSFET H-bridges — runs cooler and more efficiently than the L298N at lower voltages.",
       features: ["Dual MOSFET H-bridge", "1.2A continuous per channel", "Low heat generation", "Standby mode for power saving"],
       compatibility: ["Arduino Nano", "Raspberry Pi Pico", "TT DC Gear Motor", "N20 Micro Geared Motor"],
       specifications: [
-        { label: "Voltage", value: "2.7Vâ€“5.5V logic; 2.5Vâ€“13.5V motor supply" },
+        { label: "Voltage", value: "2.7V–5.5V logic; 2.5V–13.5V motor supply" },
         { label: "Continuous Current", value: "1.2A per channel" },
         { label: "Peak Current", value: "3.2A" },
-        { label: "Logic Voltage", value: "2.7V â€“ 5.5V" },
+        { label: "Logic Voltage", value: "2.7V – 5.5V" },
       ],
     },
     {
@@ -412,7 +412,7 @@ async function main() {
       slug: "tt-dc-gear-motor",
       sku: "MTR-TTDC-021",
       category: "Motors & Drivers",
-      description: "Standard yellow TT gear motor used in most 2WD and 4WD robot car kits. Operates at 3Vâ€“6V; typical use at 5V.",
+      description: "Standard yellow TT gear motor used in most 2WD and 4WD robot car kits. Operates at 3V–6V; typical use at 5V.",
       price: 2.20,
       stock: 100,
       voltages: ["3.7V", "5V", "6V"],
@@ -420,10 +420,10 @@ async function main() {
       badge: "Essential",
       imageUrl: "https://placehold.co/400x300/422006/fbbf24?text=TT+DC+Gear+Motor",
       overview: "The TT gear motor is the most common drive motor in beginner robot car kits, fitting standard chassis mounts and wheels.",
-      features: ["3Vâ€“6V operating range", "Integrated gearbox for torque", "D-shaped 3mm shaft", "Pairs with L298N or TB6612FNG"],
+      features: ["3V–6V operating range", "Integrated gearbox for torque", "D-shaped 3mm shaft", "Pairs with L298N or TB6612FNG"],
       compatibility: ["L298N Dual Motor Driver", "TB6612FNG Motor Driver", "4WD Robot Car Chassis", "Smart Car Wheels & Tires Set"],
       specifications: [
-        { label: "Voltage", value: "3V â€“ 6V DC operating range" },
+        { label: "Voltage", value: "3V – 6V DC operating range" },
         { label: "Speed", value: "~200 RPM at 6V" },
         { label: "Gear Ratio", value: "1:48" },
         { label: "Shaft", value: "D-shaped 3 mm" },
@@ -456,20 +456,20 @@ async function main() {
       slug: "sg90-micro-servo-motor",
       sku: "MTR-SG90-022",
       category: "Motors & Drivers",
-      description: "Lightweight 9g micro servo for pan-tilt mounts and robot arms. Operates at 4.8Vâ€“6V; typical use at 5V.",
+      description: "Lightweight 9g micro servo for pan-tilt mounts and robot arms. Operates at 4.8V–6V; typical use at 5V.",
       price: 3.20,
       stock: 65,
       voltages: ["4.8V", "5V", "6V"],
       featured: false,
       badge: "Servo",
       imageUrl: "https://placehold.co/400x300/422006/fbbf24?text=SG90+Servo+Motor",
-      overview: "The SG90 is a 180Â° micro servo used in sensor mounts, pan-tilt rigs, robot claws, and Ackermann steering for robot cars.",
-      features: ["180Â° rotation range", "PWM control (50 Hz)", "1.8 kgÂ·cm torque", "Lightweight 9g body"],
+      overview: "The SG90 is a 180° micro servo used in sensor mounts, pan-tilt rigs, robot claws, and Ackermann steering for robot cars.",
+      features: ["180° rotation range", "PWM control (50 Hz)", "1.8 kg·cm torque", "Lightweight 9g body"],
       compatibility: ["Arduino Uno R3", "ESP32 Dev Board", "Servo Mount Accessory Pack", "L-Shaped Servo Bracket"],
       specifications: [
-        { label: "Voltage", value: "4.8V â€“ 6V operating range" },
-        { label: "Torque", value: "1.8 kgÂ·cm @ 4.8V" },
-        { label: "Speed", value: "0.1s/60Â° at 4.8V" },
+        { label: "Voltage", value: "4.8V – 6V operating range" },
+        { label: "Torque", value: "1.8 kg·cm @ 4.8V" },
+        { label: "Speed", value: "0.1s/60° at 4.8V" },
         { label: "Weight", value: "9g" },
       ],
     },
@@ -478,18 +478,18 @@ async function main() {
       slug: "n20-micro-geared-motor",
       sku: "MTR-N20-023",
       category: "Motors & Drivers",
-      description: "High-torque micro gear motor for compact sumo bots and inspection robots. Operates at 3Vâ€“6V; typical use at 5V.",
+      description: "High-torque micro gear motor for compact sumo bots and inspection robots. Operates at 3V–6V; typical use at 5V.",
       price: 5.80,
       stock: 30,
       voltages: ["3.7V", "5V", "6V"],
       featured: false,
       badge: "Compact",
       imageUrl: "https://placehold.co/400x300/422006/fbbf24?text=N20+Micro+Motor",
-      overview: "The N20 motor combines a micro DC motor with precision gearbox in a tiny body â€” perfect for mini sumo robots and inspection bots.",
+      overview: "The N20 motor combines a micro DC motor with precision gearbox in a tiny body — perfect for mini sumo robots and inspection bots.",
       features: ["Very compact form factor", "High gear reduction options", "Shaft encoder variant available", "Works with TB6612FNG"],
       compatibility: ["TB6612FNG Motor Driver", "Arduino Nano", "Raspberry Pi Pico", "Acrylic Robot Chassis Plate"],
       specifications: [
-        { label: "Voltage", value: "3V â€“ 6V DC operating range" },
+        { label: "Voltage", value: "3V – 6V DC operating range" },
         { label: "Speed", value: "Varies by gear ratio" },
         { label: "Gear Ratios", value: "1:10 to 1:300 available" },
         { label: "Shaft", value: "3mm D-shaft" },
@@ -507,13 +507,13 @@ async function main() {
       featured: false,
       badge: "Precision",
       imageUrl: "https://placehold.co/400x300/422006/fbbf24?text=28BYJ-48+Stepper",
-      overview: "The 28BYJ-48 provides 2048 steps/revolution with the included ULN2003 driver â€” ideal for valve control, plotters, and positioning.",
+      overview: "The 28BYJ-48 provides 2048 steps/revolution with the included ULN2003 driver — ideal for valve control, plotters, and positioning.",
       features: ["2048 steps/revolution (half-step)", "Includes ULN2003 driver board", "5V unipolar operation", "Low-speed high-precision motion"],
       compatibility: ["Arduino Uno R3", "Arduino Mega 2560", "Arduino Nano", "ULN2003 Driver (included)"],
       specifications: [
         { label: "Voltage", value: "5V DC" },
         { label: "Steps/Rev", value: "2048 in half-step mode" },
-        { label: "Stride Angle", value: "5.625Â° / 64 steps" },
+        { label: "Stride Angle", value: "5.625° / 64 steps" },
         { label: "Reduction Ratio", value: "1:64" },
       ],
     },
@@ -533,33 +533,33 @@ async function main() {
       features: ["Up to 1/16 microstepping", "2A peak current", "Step and direction interface", "Thermal shutdown protection"],
       compatibility: ["Arduino Mega 2560", "Arduino Uno R3", "Arduino Mega 2560", "400-Point Mini Breadboard"],
       specifications: [
-        { label: "Voltage", value: "5V logic; 8Vâ€“35V motor supply (typically 12V)" },
+        { label: "Voltage", value: "5V logic; 8V–35V motor supply (typically 12V)" },
         { label: "Current", value: "Up to 2A peak" },
         { label: "Microstepping", value: "Full, 1/2, 1/4, 1/8, 1/16" },
         { label: "Interface", value: "Step / Direction" },
       ],
     },
 
-    // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+    // ════════════════════════════════════════════════════════════════
     // POWER
-    // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+    // ════════════════════════════════════════════════════════════════
     {
       name: "18650 Battery Holder Set",
       slug: "18650-battery-holder-set",
       sku: "PWR-18650-005",
       category: "Power",
-      description: "Dual-cell 18650 holder wired in series for 7.4V output â€” powers robot cars and motor drivers directly.",
+      description: "Dual-cell 18650 holder wired in series for 7.4V output — powers robot cars and motor drivers directly.",
       price: 4.40,
       stock: 50,
       voltages: ["7.4V"],
       featured: false,
       badge: "Utility",
       imageUrl: "https://placehold.co/400x300/450a0a/f87171?text=18650+Battery+Holder",
-      overview: "Holds two 18650 cells in series for 7.4V output â€” compatible with L298N motor drivers and robot car builds.",
-      features: ["2Ã— 18650 cell slots", "7.4V series output", "Wired output leads with switch", "Compact and lightweight"],
+      overview: "Holds two 18650 cells in series for 7.4V output — compatible with L298N motor drivers and robot car builds.",
+      features: ["2× 18650 cell slots", "7.4V series output", "Wired output leads with switch", "Compact and lightweight"],
       compatibility: ["L298N Dual Motor Driver", "ESP32 Dev Board", "TB6612FNG Motor Driver", "4WD Robot Car Chassis"],
       specifications: [
-        { label: "Voltage", value: "7.4V output (2Ã— 3.7V cells in series)" },
+        { label: "Voltage", value: "7.4V output (2× 3.7V cells in series)" },
         { label: "Cell Type", value: "18650 Li-ion" },
         { label: "Configuration", value: "2S series" },
         { label: "Best For", value: "Robot cars, mobile builds" },
@@ -584,7 +584,7 @@ async function main() {
         { label: "Voltage", value: "3.7V nominal; 4.2V max charge" },
         { label: "Capacity", value: "2600mAh" },
         { label: "Chemistry", value: "Li-ion" },
-        { label: "Size", value: "18 Ã— 65 mm" },
+        { label: "Size", value: "18 × 65 mm" },
       ],
     },
     {
@@ -592,19 +592,19 @@ async function main() {
       slug: "lm2596-dc-dc-buck-converter",
       sku: "PWR-LM25-027",
       category: "Power",
-      description: "Adjustable step-down regulator for powering 3.3V or 5V boards from higher-voltage battery packs. Input 4Vâ€“40V; output adjustable 1.25Vâ€“37V.",
+      description: "Adjustable step-down regulator for powering 3.3V or 5V boards from higher-voltage battery packs. Input 4V–40V; output adjustable 1.25V–37V.",
       price: 3.10,
       stock: 45,
       voltages: [],
       featured: false,
       badge: "Regulator",
       imageUrl: "https://placehold.co/400x300/450a0a/f87171?text=LM2596+Buck+Converter",
-      overview: "The LM2596 lets you safely power 3.3V or 5V logic boards from 7.4Vâ€“12V battery packs with adjustable output.",
+      overview: "The LM2596 lets you safely power 3.3V or 5V logic boards from 7.4V–12V battery packs with adjustable output.",
       features: ["Adjustable output via onboard trimmer", "Up to 3A output", "High efficiency switching", "LED voltage display"],
       compatibility: ["18650 Battery Holder Set", "ESP32 Dev Board", "Arduino Uno R3", "NodeMCU ESP8266"],
       specifications: [
-        { label: "Input", value: "4V â€“ 40V DC" },
-        { label: "Output", value: "1.25V â€“ 37V adjustable" },
+        { label: "Input", value: "4V – 40V DC" },
+        { label: "Output", value: "1.25V – 37V adjustable" },
         { label: "Current", value: "Up to 3A" },
         { label: "Efficiency", value: "~92%" },
       ],
@@ -636,7 +636,7 @@ async function main() {
       slug: "mt3608-boost-converter-module",
       sku: "PWR-BOOST-029",
       category: "Power",
-      description: "Step-up boost converter for raising Li-ion battery voltage. Input 2Vâ€“24V; output adjustable 5Vâ€“28V.",
+      description: "Step-up boost converter for raising Li-ion battery voltage. Input 2V–24V; output adjustable 5V–28V.",
       price: 2.40,
       stock: 42,
       voltages: [],
@@ -647,16 +647,16 @@ async function main() {
       features: ["Boost converter (step-up)", "Up to 2A output", "Adjustable output voltage", "Compact SMD design"],
       compatibility: ["18650 Li-ion Rechargeable Battery", "Arduino Nano", "Raspberry Pi Pico", "TT DC Gear Motor"],
       specifications: [
-        { label: "Input", value: "2V â€“ 24V" },
-        { label: "Output", value: "5V â€“ 28V adjustable" },
+        { label: "Input", value: "2V – 24V" },
+        { label: "Output", value: "5V – 28V adjustable" },
         { label: "Max Current", value: "2A" },
         { label: "Efficiency", value: "~93%" },
       ],
     },
 
-    // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+    // ════════════════════════════════════════════════════════════════
     // IoT & COMMUNICATION
-    // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+    // ════════════════════════════════════════════════════════════════
     {
       name: "LoRa SX1278 Module",
       slug: "lora-iot-telemetry-module",
@@ -673,7 +673,7 @@ async function main() {
       features: ["LoRa spread spectrum modulation", "Up to 10 km range (line of sight)", "SPI interface", "Low-power sleep mode"],
       compatibility: ["ESP32 Dev Board", "Arduino Uno R3", "Raspberry Pi Pico", "18650 Battery Holder Set"],
       specifications: [
-        { label: "Voltage", value: "3.3V (3.3V only â€” level shift before connecting to 5V)" },
+        { label: "Voltage", value: "3.3V (3.3V only — level shift before connecting to 5V)" },
         { label: "Frequency", value: "433 MHz" },
         { label: "Range", value: "Up to 10 km (line of sight)" },
         { label: "Interface", value: "SPI" },
@@ -695,7 +695,7 @@ async function main() {
       features: ["Bluetooth 2.0 SPP profile", "UART serial interface", "Configurable via AT commands", "Up to 10 m range indoors"],
       compatibility: ["Arduino Uno R3", "Arduino Nano", "L298N Dual Motor Driver", "NodeMCU ESP8266"],
       specifications: [
-        { label: "Voltage", value: "3.3V core; module accepts 3.3Vâ€“5V input" },
+        { label: "Voltage", value: "3.3V core; module accepts 3.3V–5V input" },
         { label: "Bluetooth", value: "v2.0 + EDR" },
         { label: "Range", value: "~10 m indoors" },
         { label: "Interface", value: "UART (TX / RX)" },
@@ -713,11 +713,11 @@ async function main() {
       featured: false,
       badge: "2.4 GHz",
       imageUrl: "https://placehold.co/400x300/2e1065/a78bfa?text=NRF24L01+Wireless",
-      overview: "The NRF24L01 enables low-latency bidirectional communication between robots â€” ideal for RC cars and swarm robot projects.",
+      overview: "The NRF24L01 enables low-latency bidirectional communication between robots — ideal for RC cars and swarm robot projects.",
       features: ["2.4 GHz ISM band", "125 selectable channels", "SPI interface", "Auto-acknowledgment"],
       compatibility: ["Arduino Uno R3", "Raspberry Pi Pico", "Arduino Nano", "ESP32 Dev Board"],
       specifications: [
-        { label: "Voltage", value: "3.3V (3.3V only â€” 5V will damage the chip)" },
+        { label: "Voltage", value: "3.3V (3.3V only — 5V will damage the chip)" },
         { label: "Frequency", value: "2.4 GHz ISM band" },
         { label: "Range", value: "Up to 100 m (PA+LNA version)" },
         { label: "Interface", value: "SPI" },
@@ -735,14 +735,14 @@ async function main() {
       featured: false,
       badge: "WiFi",
       imageUrl: "https://placehold.co/400x300/2e1065/a78bfa?text=ESP-01+WiFi",
-      overview: "The ESP-01 adds WiFi to any Arduino via AT commands over UART â€” small enough for space-constrained robot builds.",
-      features: ["802.11 b/g/n WiFi", "AT command firmware", "UART interface", "Ultra-compact 14 Ã— 25 mm form factor"],
+      overview: "The ESP-01 adds WiFi to any Arduino via AT commands over UART — small enough for space-constrained robot builds.",
+      features: ["802.11 b/g/n WiFi", "AT command firmware", "UART interface", "Ultra-compact 14 × 25 mm form factor"],
       compatibility: ["Arduino Uno R3", "Arduino Nano", "Arduino Mega 2560", "NodeMCU ESP8266"],
       specifications: [
         { label: "Voltage", value: "3.3V (use level shifter with 5V Arduinos)" },
         { label: "WiFi", value: "802.11 b/g/n" },
         { label: "Interface", value: "UART (AT commands)" },
-        { label: "Size", value: "14 Ã— 25 mm" },
+        { label: "Size", value: "14 × 25 mm" },
       ],
     },
     {
@@ -750,7 +750,7 @@ async function main() {
       slug: "sim800l-gsm-gprs-module",
       sku: "IOT-SIM800-033",
       category: "IoT & Communication",
-      description: "Quad-band GSM/GPRS modem for SMS alerts and cellular IoT connectivity. Requires stable 3.7Vâ€“4.4V supply; use a dedicated LiPo cell.",
+      description: "Quad-band GSM/GPRS modem for SMS alerts and cellular IoT connectivity. Requires stable 3.7V–4.4V supply; use a dedicated LiPo cell.",
       price: 9.80,
       stock: 20,
       voltages: ["3.7V"],
@@ -761,22 +761,22 @@ async function main() {
       features: ["GSM/GPRS 850/900/1800/1900 MHz", "SMS and voice call support", "GPRS data 85.6 kbps", "UART AT commands"],
       compatibility: ["Arduino Mega 2560", "ESP32 Dev Board", "LM2596 DC-DC Buck Converter", "18650 Battery Holder Set"],
       specifications: [
-        { label: "Voltage", value: "3.7V â€“ 4.4V (sensitive; needs stable supply)" },
+        { label: "Voltage", value: "3.7V – 4.4V (sensitive; needs stable supply)" },
         { label: "Bands", value: "Quad-band GSM/GPRS" },
         { label: "Data Rate", value: "GPRS 85.6 kbps" },
         { label: "Interface", value: "UART (AT commands)" },
       ],
     },
 
-    // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+    // ════════════════════════════════════════════════════════════════
     // ACCESSORIES
-    // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+    // ════════════════════════════════════════════════════════════════
     {
       name: "Mini OLED Display",
       slug: "mini-oled-display",
       sku: "ACC-OLED-008",
       category: "Accessories",
-      description: "0.96\" 128Ã—64 I2C OLED display for robot status and sensor readouts. Native 3.3V; most modules accept 3.3Vâ€“5V.",
+      description: "0.96\" 128×64 I2C OLED display for robot status and sensor readouts. Native 3.3V; most modules accept 3.3V–5V.",
       price: 7.10,
       stock: 39,
       voltages: ["3.3V", "5V"],
@@ -784,11 +784,11 @@ async function main() {
       badge: "Display",
       imageUrl: "https://placehold.co/400x300/1c1917/94a3b8?text=Mini+OLED+Display",
       overview: "A compact 0.96\" OLED screen for robot dashboards, displaying sensor values, system status, and navigation data in real time.",
-      features: ["128Ã—64 pixel resolution", "I2C interface (SDA / SCL)", "High contrast ratio", "Wide viewing angle"],
+      features: ["128×64 pixel resolution", "I2C interface (SDA / SCL)", "High contrast ratio", "Wide viewing angle"],
       compatibility: ["ESP32 Dev Board", "Arduino Uno R3", "NodeMCU ESP8266", "Raspberry Pi Pico"],
       specifications: [
-        { label: "Voltage", value: "3.3V native; module accepts 3.3Vâ€“5V" },
-        { label: "Resolution", value: "128Ã—64 pixels" },
+        { label: "Voltage", value: "3.3V native; module accepts 3.3V–5V" },
+        { label: "Resolution", value: "128×64 pixels" },
         { label: "Interface", value: "I2C (address 0x3C)" },
         { label: "Display Size", value: "0.96 inches" },
       ],
@@ -827,13 +827,13 @@ async function main() {
       featured: true,
       badge: "Starter",
       imageUrl: "https://placehold.co/400x300/1c1917/94a3b8?text=4WD+Robot+Chassis",
-      overview: "A complete dual-layer acrylic 4WD chassis with motor mounts, caster wheel, and battery bracket â€” the foundation for robot car projects.",
-      features: ["Dual-layer acrylic platform", "4Ã— TT motor mounts", "Caster wheel included", "Battery holder bracket"],
+      overview: "A complete dual-layer acrylic 4WD chassis with motor mounts, caster wheel, and battery bracket — the foundation for robot car projects.",
+      features: ["Dual-layer acrylic platform", "4× TT motor mounts", "Caster wheel included", "Battery holder bracket"],
       compatibility: ["TT DC Gear Motor", "L298N Dual Motor Driver", "18650 Battery Holder Set", "HC-SR04 Ultrasonic Sensor"],
       specifications: [
         { label: "Material", value: "3 mm acrylic" },
-        { label: "Dimensions", value: "~220 Ã— 180 mm" },
-        { label: "Motors", value: "4Ã— TT motor mounts" },
+        { label: "Dimensions", value: "~220 × 180 mm" },
+        { label: "Motors", value: "4× TT motor mounts" },
         { label: "Includes", value: "Standoffs, screws, caster wheel" },
       ],
     },
@@ -877,8 +877,8 @@ async function main() {
       specifications: [
         { label: "Tie Points", value: "400" },
         { label: "Pin Spacing", value: "2.54 mm" },
-        { label: "Dimensions", value: "83 Ã— 55 mm" },
-        { label: "Rows", value: "30 rows Ã— 5 holes" },
+        { label: "Dimensions", value: "83 × 55 mm" },
+        { label: "Rows", value: "30 rows × 5 holes" },
       ],
     },
     {
@@ -893,11 +893,11 @@ async function main() {
       featured: false,
       badge: "Wiring",
       imageUrl: "https://placehold.co/400x300/1c1917/94a3b8?text=Jumper+Wire+Set",
-      overview: "120-piece jumper wire set with 40 each of M-M, M-F, and F-F in 20 cm lengths â€” essential for any robotics workbench.",
+      overview: "120-piece jumper wire set with 40 each of M-M, M-F, and F-F in 20 cm lengths — essential for any robotics workbench.",
       features: ["120 total wires", "Male-Male, Male-Female, Female-Female", "20 cm length", "24 AWG flexible wire"],
       compatibility: ["Arduino Uno R3", "ESP32 Dev Board", "400-Point Mini Breadboard", "HC-SR04 Ultrasonic Sensor"],
       specifications: [
-        { label: "Quantity", value: "120 pcs (40Ã— 3 types)" },
+        { label: "Quantity", value: "120 pcs (40× 3 types)" },
         { label: "Length", value: "20 cm" },
         { label: "Gauge", value: "24 AWG" },
         { label: "Types", value: "M-M, M-F, F-F" },
@@ -915,7 +915,7 @@ async function main() {
       featured: false,
       badge: "Bracket",
       imageUrl: "https://placehold.co/400x300/1c1917/94a3b8?text=Servo+Bracket",
-      overview: "Rigid aluminium L-bracket with servo mounting slots â€” compatible with SG90 servos in arm builds and pan-tilt mounts.",
+      overview: "Rigid aluminium L-bracket with servo mounting slots — compatible with SG90 servos in arm builds and pan-tilt mounts.",
       features: ["Aluminium construction", "SG90 mounting slot", "Pre-drilled holes", "Compact L-shape"],
       compatibility: ["SG90 Micro Servo Motor", "Servo Mount Accessory Pack", "Arduino Uno R3", "ESP32 Dev Board"],
       specifications: [
@@ -942,7 +942,7 @@ async function main() {
       compatibility: ["N20 Micro Geared Motor", "TB6612FNG Motor Driver", "Raspberry Pi Pico", "400-Point Mini Breadboard"],
       specifications: [
         { label: "Material", value: "3 mm acrylic" },
-        { label: "Size", value: "150 Ã— 100 mm" },
+        { label: "Size", value: "150 × 100 mm" },
         { label: "Holes", value: "M2 and M3 standard pattern" },
         { label: "Finish", value: "Clear / black" },
       ],
@@ -959,11 +959,11 @@ async function main() {
       featured: false,
       badge: "Multi-Servo",
       imageUrl: "https://placehold.co/400x300/1c1917/94a3b8?text=PWM+Servo+Board",
-      overview: "The PCA9685 expands servo control to 16 independent PWM channels over I2C â€” essential for robot arms and hexapod builds.",
+      overview: "The PCA9685 expands servo control to 16 independent PWM channels over I2C — essential for robot arms and hexapod builds.",
       features: ["16 PWM channels", "I2C interface (chain up to 62 boards)", "12-bit resolution per channel", "Onboard power regulator"],
       compatibility: ["SG90 Micro Servo Motor", "Servo Mount Accessory Pack", "ESP32 Dev Board", "Arduino Uno R3"],
       specifications: [
-        { label: "Voltage", value: "3.3Vâ€“5V logic; separate VCC for servos (up to 6V)" },
+        { label: "Voltage", value: "3.3V–5V logic; separate VCC for servos (up to 6V)" },
         { label: "Channels", value: "16 PWM outputs" },
         { label: "Interface", value: "I2C" },
         { label: "Resolution", value: "12-bit" },
@@ -1660,7 +1660,7 @@ async function main() {
   for (const p of products) {
     const catId = categoryMap[p.category];
     if (!catId) {
-      console.warn(`Category not found: ${p.name} â†’ ${p.category}`);
+      console.warn(`Category not found: ${p.name} → ${p.category}`);
       continue;
     }
     await prisma.product.upsert({
@@ -1703,7 +1703,7 @@ async function main() {
     });
   }
 
-  // â”€â”€ Clean up legacy empty categories â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ── Clean up legacy empty categories ──────────────────────────────────────
   const legacySlugs = ["motor-drivers", "motors", "iot-modules"];
   for (const slug of legacySlugs) {
     const cat = await prisma.category.findUnique({ where: { slug } });
@@ -1715,7 +1715,7 @@ async function main() {
     }
   }
 
-  // â”€â”€ Robot Kits â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ── Robot Kits ─────────────────────────────────────────────────────────────
   const kits = [
     {
       name: "4WD Smart Robot Car Kit",
@@ -1754,7 +1754,7 @@ async function main() {
     });
   }
 
-  // â”€â”€ Admin user â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ── Admin user ─────────────────────────────────────────────────────────────
   const adminEmail = process.env.SEED_ADMIN_EMAIL;
   const adminPassword = process.env.SEED_ADMIN_PASSWORD;
 
@@ -1767,7 +1767,7 @@ async function main() {
     });
     console.log(`Admin user seeded: ${adminEmail}`);
   } else {
-    console.log("Skipping admin seed â€” set SEED_ADMIN_EMAIL and SEED_ADMIN_PASSWORD in .env to create an admin.");
+    console.log("Skipping admin seed — set SEED_ADMIN_EMAIL and SEED_ADMIN_PASSWORD in .env to create an admin.");
   }
 
   console.log(`Seeded ${products.length} products across ${categories.length} categories.`);
