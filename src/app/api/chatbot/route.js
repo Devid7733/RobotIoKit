@@ -6,10 +6,13 @@ import { parseCatalogQuery } from "@/modules/chatbot/chatbot.parser";
 import { getChatbotReplyData } from "@/modules/chatbot/chatbot.service";
 import { auth } from "@/lib/auth";
 import { getUserOrdersPaginated } from "@/modules/order/order.service";
-import { rateLimit } from "@/lib/rateLimit";
+import { getClientIp, rateLimitAll } from "@/lib/rateLimit";
 import { toClientErrorMessage } from "@/lib/apiError";
 
 const FIXED_FOLLOW_UPS = ["Latest robot news", "Track my order", "Store location"];
+const MAX_MESSAGE_LENGTH = 2000;
+const MAX_HISTORY_ENTRIES = 6;
+const MAX_RECOMMENDED_ITEMS = 20;
 
 function isChatbotAiEnabled() {
   return String(process.env.CHATBOT_AI_ENABLED || "").toLowerCase() === "true";
@@ -120,12 +123,20 @@ export async function POST(request) {
     controller.enqueue(encoder.encode(JSON.stringify(data) + "\n"));
   }
 
-  const ip =
-    request.headers.get("x-forwarded-for")?.split(",")[0].trim() ??
-    request.headers.get("x-real-ip") ??
-    "unknown";
+  let session = null;
+  try {
+    session = await auth();
+  } catch {
+    // signed-in context is optional for the chatbot
+  }
 
-  if (!rateLimit(ip)) {
+  // Each call can hit the paid AI API, so limit per IP and, when signed in, per user.
+  const rateLimitChecks = [{ key: `chatbot:ip:${getClientIp(request)}`, limit: 15 }];
+  if (session?.user?.id) {
+    rateLimitChecks.push({ key: `chatbot:user:${session.user.id}`, limit: 15 });
+  }
+
+  if (!(await rateLimitAll(rateLimitChecks))) {
     return new Response(
       JSON.stringify({ ok: false, message: "Too many requests. Please try again later." }),
       { status: 429, headers: { "Content-Type": "application/json" } }
@@ -142,15 +153,32 @@ export async function POST(request) {
     );
   }
 
+  const message = typeof body?.message === "string" ? body.message : "";
+
+  if (message.length > MAX_MESSAGE_LENGTH) {
+    return new Response(
+      JSON.stringify({ ok: false, message: `Message is too long (max ${MAX_MESSAGE_LENGTH} characters).` }),
+      { status: 400, headers: { "Content-Type": "application/json" } }
+    );
+  }
+
+  body = {
+    ...body,
+    message,
+    lastRecommendedItems: Array.isArray(body?.lastRecommendedItems)
+      ? body.lastRecommendedItems.slice(0, MAX_RECOMMENDED_ITEMS)
+      : undefined
+  };
+
   const history = Array.isArray(body?.history)
     ? body.history
-        .filter((m) => (m.role === "user" || m.role === "assistant") && typeof m.content === "string")
-        .slice(-6)
+        .filter((m) => m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string")
+        .slice(-MAX_HISTORY_ENTRIES)
+        .map((m) => ({ role: m.role, content: m.content.slice(0, MAX_MESSAGE_LENGTH) }))
     : [];
 
   let orderContext = "";
   try {
-    const session = await auth();
     if (session?.user?.id) {
       const { orders } = await getUserOrdersPaginated(session.user.id, 1, 2);
       orderContext = buildOrderContext(orders);

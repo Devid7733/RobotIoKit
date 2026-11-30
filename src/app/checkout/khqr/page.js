@@ -1,8 +1,9 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import KhqrPaymentActions from "@/components/storefront/KhqrPaymentActions";
 import StorefrontShell from "@/components/storefront/StorefrontShell";
+import { auth } from "@/lib/auth";
 import { getKhqrMerchantConfig } from "@/lib/khqr";
-import { getKhqrPaymentOrder, renderKhqrPaymentImage } from "@/modules/order/order.service";
+import { assertOrderOwnedBy, getKhqrPaymentOrder, renderKhqrPaymentImage } from "@/modules/order/order.service";
 
 function formatMoney(value) {
   return `$${Number(value || 0).toFixed(2)}`;
@@ -20,10 +21,18 @@ function formatPaymentStatus(status) {
 export default async function KhqrPage({ searchParams }) {
   const params = await searchParams;
   const orderId = params?.orderId || "";
+  const session = await auth();
+
+  if (!session?.user?.id) {
+    redirect(`/login?callbackUrl=${encodeURIComponent(`/checkout/khqr?orderId=${orderId}`)}`);
+  }
+
   let order;
 
   try {
-    order = await getKhqrPaymentOrder(orderId);
+    // Only the order's owner may view (or trigger QR generation for) its payment page.
+    await assertOrderOwnedBy(orderId, session.user.id);
+    order = await getKhqrPaymentOrder(orderId, { userId: session.user.id });
   } catch (error) {
     notFound();
   }

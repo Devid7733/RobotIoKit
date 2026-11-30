@@ -1,8 +1,13 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { adminCustomerForbiddenResponse, isAdminSession } from "@/lib/roleAccess";
-import { expireKhqrPayment, getKhqrPaymentOrder, verifyKhqrPaymentWithBakong } from "@/modules/order/order.service";
-import { rateLimit } from "@/lib/rateLimit";
+import {
+  assertOrderOwnedBy,
+  expireKhqrPayment,
+  getKhqrPaymentOrder,
+  verifyKhqrPaymentWithBakong
+} from "@/modules/order/order.service";
+import { getClientIp, rateLimitAll, tooManyRequestsResponse } from "@/lib/rateLimit";
 import { toClientErrorMessage } from "@/lib/apiError";
 
 export const maxDuration = 20;
@@ -19,21 +24,20 @@ export async function PATCH(request, { params }) {
       return NextResponse.json({ ok: false, message: "Unauthorized." }, { status: 401 });
     }
 
-    const ip =
-      request.headers.get("x-forwarded-for")?.split(",")[0].trim() ??
-      request.headers.get("x-real-ip") ??
-      "unknown";
+    const allowed = await rateLimitAll([
+      { key: `khqr:ip:${getClientIp(request)}`, limit: 30 },
+      { key: `khqr:user:${session.user.id}`, limit: 30 }
+    ]);
 
-    if (!rateLimit(ip)) {
-      return NextResponse.json({ ok: false, message: "Too many requests. Please try again later." }, { status: 429 });
+    if (!allowed) {
+      return tooManyRequestsResponse(NextResponse);
     }
 
     const routeParams = await params;
-    const existingOrder = await getKhqrPaymentOrder(routeParams.id);
 
-    if (existingOrder.userId !== session.user.id) {
-      return NextResponse.json({ ok: false, message: "Forbidden." }, { status: 403 });
-    }
+    // Check ownership before anything generates or stores a QR for this order.
+    await assertOrderOwnedBy(routeParams.id, session.user.id);
+    const existingOrder = await getKhqrPaymentOrder(routeParams.id, { userId: session.user.id });
 
     if (existingOrder.payment?.status === "PAID") {
       return NextResponse.json({ ok: true, data: existingOrder });

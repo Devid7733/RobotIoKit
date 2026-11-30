@@ -1,11 +1,14 @@
 import {
   aggregateOrderRevenue,
+  countOpenUnpaidOrdersForUser,
   countOrders,
   countFilteredOrders,
   createCheckoutOrder,
   createOrderTimelineEntries,
+  findExpiredUnpaidKhqrOrderIds,
   findOrderByCheckoutKey,
   findOrderById,
+  findOrderOwnership,
   findOrderForPayment,
   findOrdersForAnalytics,
   findOrderByUserId,
@@ -19,7 +22,7 @@ import {
   updateOrderPayment
 } from "@/modules/order/order.repository";
 import { checkBakongTransactionByMd5 } from "@/lib/bakongClient";
-import { getDeliveryFee } from "@/lib/deliveryFee";
+import { getDeliveryFee, isValidProvince } from "@/lib/deliveryFee";
 import { generateDynamicKhqrPayment, getKhqrPaymentExpiresAt, renderKhqrPayloadImage, validateDynamicKhqrConfig } from "@/lib/khqr";
 import { sendMail } from "@/lib/mail";
 import { findProductsByIds } from "@/repositories/productRepository";
@@ -29,6 +32,17 @@ function createServiceError(message, status) {
   const error = new Error(message);
   error.status = status;
   return error;
+}
+
+const MAX_OPEN_UNPAID_ORDERS_PER_USER = 5;
+
+function escapeHtml(value) {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
 }
 
 const ADMIN_PAYMENT_ACTION_STATUSES = new Set(["PAID", "FAILED"]);
@@ -114,7 +128,7 @@ function buildOrderConfirmationEmail(order, email) {
     .map(
       (item) =>
         `<tr>
-          <td style="padding:8px 0;border-bottom:1px solid #e2e8f0;">${item.name || "Item"}</td>
+          <td style="padding:8px 0;border-bottom:1px solid #e2e8f0;">${escapeHtml(item.name || "Item")}</td>
           <td style="padding:8px 0;border-bottom:1px solid #e2e8f0;text-align:center;">${item.quantity}</td>
           <td style="padding:8px 0;border-bottom:1px solid #e2e8f0;text-align:right;">$${Number(item.price || 0).toFixed(2)}</td>
         </tr>`
@@ -126,11 +140,11 @@ function buildOrderConfirmationEmail(order, email) {
   const html = `
     <div style="font-family:Arial,sans-serif;color:#0f172a;max-width:560px;margin:0 auto;line-height:1.6;">
       <h2 style="color:#2251f5;">Order Confirmed!</h2>
-      <p>Hi ${order.customerName},</p>
+      <p>Hi ${escapeHtml(order.customerName)},</p>
       <p>Thank you for your order. Here's a summary:</p>
-      <p><strong>Order #:</strong> ${order.orderNumber}<br/>
+      <p><strong>Order #:</strong> ${escapeHtml(order.orderNumber)}<br/>
          <strong>Payment:</strong> ${paymentLabel}<br/>
-         <strong>Delivery to:</strong> ${[order.address, order.city, order.province].filter(Boolean).join(", ")}</p>
+         <strong>${order.address ? "Delivery to" : "Fulfillment"}:</strong> ${escapeHtml([order.address, order.city, order.province].filter(Boolean).join(", ") || "Store pickup")}</p>
       <table style="width:100%;border-collapse:collapse;margin:16px 0;">
         <thead>
           <tr>
@@ -194,8 +208,9 @@ function buildOrderStatusEmail(order, newStatus) {
   const config = ORDER_STATUS_EMAIL_CONFIG[newStatus];
   if (!config) return null;
 
-  const customerName = order.customerName || "Valued Customer";
-  const orderNumber = order.orderNumber;
+  const plainCustomerName = order.customerName || "Valued Customer";
+  const customerName = escapeHtml(plainCustomerName);
+  const orderNumber = escapeHtml(order.orderNumber);
   const orderUrl = `${process.env.NEXTAUTH_URL || ""}/orders/${order.id}`;
 
   const html = `
@@ -211,7 +226,7 @@ function buildOrderStatusEmail(order, newStatus) {
       <p style="color:#64748b;font-size:12px;">RobotIoKit — Your robotics kit store.</p>
     </div>`;
 
-  const text = `${config.subject}\n\nHi ${customerName},\n\n${config.text(orderNumber)}\n\nView your order: ${orderUrl}`;
+  const text = `${config.subject}\n\nHi ${plainCustomerName},\n\n${config.text(order.orderNumber)}\n\nView your order: ${orderUrl}`;
 
   return { subject: config.subject, html, text };
 }
@@ -386,29 +401,79 @@ export async function getAnalyticsOrderData(startDate, limit = 5) {
   };
 }
 
-export async function createOrderFromCart({ sessionUser, body, cart }) {
-  const email = (sessionUser?.email || body.email || "").toLowerCase();
+/**
+ * Expires unpaid KHQR orders whose payment window has passed and releases their
+ * reserved stock. Called lazily (no cron) so abandoned QR orders cannot hold
+ * inventory indefinitely.
+ */
+export async function expireStaleKhqrOrders({ limit = 50 } = {}) {
+  const orderIds = await findExpiredUnpaidKhqrOrderIds(new Date(), limit);
 
-  if (!email) {
-    throw createServiceError("Email is required for guest checkout.", 400);
+  for (const orderId of orderIds) {
+    try {
+      await expireKhqrPayment(orderId, { actorName: "System" });
+    } catch (error) {
+      console.error("Unable to expire stale KHQR order", orderId, error);
+    }
   }
+
+  return orderIds.length;
+}
+
+/** Throws 404/403 unless the order exists and belongs to userId. Reads nothing else. */
+export async function assertOrderOwnedBy(orderId, userId) {
+  const order = await findOrderOwnership(orderId);
+
+  if (!order) {
+    throw createServiceError("Order not found.", 404);
+  }
+
+  if (!userId || order.userId !== userId) {
+    throw createServiceError("Forbidden.", 403);
+  }
+
+  return order;
+}
+
+export async function createOrderFromCart({ sessionUser, body, cart }) {
+  if (!sessionUser?.id || !sessionUser?.email) {
+    throw createServiceError("Please sign in to place an order.", 401);
+  }
+
+  const userId = sessionUser.id;
+  const email = String(sessionUser.email).toLowerCase();
 
   if (!cart?.items?.length) {
     throw createServiceError("Cart is empty.", 400);
   }
 
-  const checkoutKey = String(body.checkoutKey || "").trim() || null;
+  const checkoutKey = String(body.checkoutKey || "").trim().slice(0, 100) || null;
 
   if (checkoutKey) {
-    const existingOrder = await findOrderByCheckoutKey(checkoutKey);
+    const existingOrder = await findOrderByCheckoutKey(checkoutKey, userId);
 
     if (existingOrder) {
       return attachDynamicKhqrToOrder(existingOrder);
     }
   }
 
+  await expireStaleKhqrOrders();
+
+  if ((await countOpenUnpaidOrdersForUser(userId)) >= MAX_OPEN_UNPAID_ORDERS_PER_USER) {
+    throw createServiceError(
+      "You have too many unpaid pending orders. Please complete or cancel an existing order first.",
+      409
+    );
+  }
+
   const fulfillmentMethod = body.fulfillmentMethod;
-  const deliveryFee = fulfillmentMethod === "pickup" ? 0 : getDeliveryFee(body.province || "");
+  const isPickup = fulfillmentMethod === "pickup";
+
+  if (!isPickup && !isValidProvince(body.province)) {
+    throw createServiceError("Please choose a valid province.", 400);
+  }
+
+  const deliveryFee = isPickup ? 0 : getDeliveryFee(body.province);
   const paymentMethod = body.paymentMethod;
   const paymentReference = paymentMethod === "KHQR" ? null : body.paymentReference || null;
   const paymentExpiresAt = paymentMethod === "KHQR" ? getKhqrPaymentExpiresAt() : null;
@@ -425,16 +490,17 @@ export async function createOrderFromCart({ sessionUser, body, cart }) {
       deliveryFee,
       customerName: body.fullName,
       customerPhone: body.phone,
-      province: body.province,
-      city: body.city,
-      address: body.address,
-      note: body.note,
+      // Pickup orders carry no delivery address so staff never see a fake one.
+      province: isPickup ? null : body.province,
+      city: isPickup ? null : String(body.city || "").trim().slice(0, 100) || null,
+      address: isPickup ? null : body.address,
+      note: String(body.note || "").trim().slice(0, 1000) || null,
       paymentMethod,
       paymentStatus: "UNPAID",
       paymentReference,
       qrPayload: null,
       paymentExpiresAt,
-      email,
+      userId,
       cartId: cart.id,
       checkoutKey,
       timelineEntries: [
@@ -447,7 +513,7 @@ export async function createOrderFromCart({ sessionUser, body, cart }) {
     });
   } catch (error) {
     if (checkoutKey && error?.code === "P2002") {
-      const existingOrder = await findOrderByCheckoutKey(checkoutKey);
+      const existingOrder = await findOrderByCheckoutKey(checkoutKey, userId);
 
       if (existingOrder) {
         return attachDynamicKhqrToOrder(existingOrder);
@@ -467,11 +533,16 @@ export async function createOrderFromCart({ sessionUser, body, cart }) {
   return finalOrder;
 }
 
-export async function getKhqrPaymentOrder(orderId) {
+export async function getKhqrPaymentOrder(orderId, { userId } = {}) {
   const order = await findOrderForPayment(orderId);
 
   if (!order) {
     throw createServiceError("Order not found.", 404);
+  }
+
+  // Ownership is checked before a QR is generated or stored for the order.
+  if (userId !== undefined && order.userId !== userId) {
+    throw createServiceError("Forbidden.", 403);
   }
 
   if (order.paymentMethod !== "KHQR" && order.payment?.method !== "KHQR") {

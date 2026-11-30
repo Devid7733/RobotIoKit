@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { adminCustomerForbiddenResponse, isAdminSession } from "@/lib/roleAccess";
-import { expireKhqrPayment, getKhqrPaymentOrder } from "@/modules/order/order.service";
+import { assertOrderOwnedBy, expireKhqrPayment } from "@/modules/order/order.service";
 import { toClientErrorMessage } from "@/lib/apiError";
 
 export async function POST(request, { params }) {
@@ -17,11 +17,9 @@ export async function POST(request, { params }) {
     }
 
     const routeParams = await params;
-    const existingOrder = await getKhqrPaymentOrder(routeParams.id);
 
-    if (existingOrder.userId !== session.user.id) {
-      return NextResponse.json({ ok: false, message: "Forbidden." }, { status: 403 });
-    }
+    // Ownership is checked with a minimal read; no QR is generated on this path.
+    await assertOrderOwnedBy(routeParams.id, session.user.id);
 
     const order = await expireKhqrPayment(routeParams.id, { actorName: session.user.name || "Customer" });
 

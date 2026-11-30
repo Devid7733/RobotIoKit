@@ -1,4 +1,4 @@
-import { getOrCreateCartSessionId, getUserCartSessionId } from "@/lib/cartSession";
+import { getOrCreateCartSessionId, getUserCartSessionId, isValidGuestSessionId } from "@/lib/cartSession";
 import {
   clearCart as clearCartItems,
   createCart,
@@ -211,13 +211,15 @@ export async function mergeGuestCartIntoUserCart(userId, guestSessionId) {
 
   const userCart = await ensureCart({ userId: validUser.id });
 
-  if (!guestSessionId) {
+  // Only server-generated guest UUIDs may be merged; a forged `user:<id>` value
+  // would otherwise pull another user's cart into this one.
+  if (!isValidGuestSessionId(guestSessionId)) {
     return formatCart(userCart);
   }
 
   const guestCart = await findCartBySessionId(guestSessionId);
 
-  if (!guestCart || guestCart.id === userCart.id || guestCart.items.length === 0) {
+  if (!guestCart || guestCart.userId || guestCart.id === userCart.id || guestCart.items.length === 0) {
     return formatCart(userCart);
   }
 

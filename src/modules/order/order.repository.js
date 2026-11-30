@@ -73,7 +73,54 @@ export async function findOrderForPayment(orderId) {
     where: { id: orderId },
     include: {
       payment: true,
-      user: true
+      // Never include the full User row: it carries password and OTP hashes and
+      // this order object is returned to the browser by the KHQR routes.
+      user: { select: { email: true } }
+    }
+  });
+}
+
+export async function findOrderOwnership(orderId) {
+  if (!orderId) {
+    return null;
+  }
+
+  return prisma.order.findUnique({
+    where: { id: orderId },
+    select: { id: true, userId: true }
+  });
+}
+
+export async function findExpiredUnpaidKhqrOrderIds(now = new Date(), limit = 50) {
+  const orders = await prisma.order.findMany({
+    where: {
+      status: { not: "CANCELLED" },
+      payment: {
+        is: {
+          method: "KHQR",
+          status: "UNPAID",
+          paymentExpiresAt: { lte: now }
+        }
+      }
+    },
+    select: { id: true },
+    orderBy: { createdAt: "asc" },
+    take: limit
+  });
+
+  return orders.map((order) => order.id);
+}
+
+export async function countOpenUnpaidOrdersForUser(userId) {
+  return prisma.order.count({
+    where: {
+      userId,
+      status: "PENDING",
+      payment: {
+        is: {
+          status: { in: ["UNPAID", "PENDING_VERIFICATION"] }
+        }
+      }
     }
   });
 }
@@ -201,13 +248,13 @@ export async function findOrderByUserId(userId, orderId) {
   });
 }
 
-export async function findOrderByCheckoutKey(checkoutKey) {
-  if (!checkoutKey) {
+export async function findOrderByCheckoutKey(checkoutKey, userId) {
+  if (!checkoutKey || !userId) {
     return null;
   }
 
-  return prisma.order.findUnique({
-    where: { checkoutKey },
+  return prisma.order.findFirst({
+    where: { checkoutKey, userId },
     include: orderInclude
   });
 }
@@ -221,6 +268,12 @@ export async function createCheckoutOrder(data) {
       });
 
       if (existingOrder) {
+        if (existingOrder.userId !== data.userId) {
+          const error = new Error("Invalid checkout session. Please refresh and try again.");
+          error.status = 409;
+          throw error;
+        }
+
         return existingOrder;
       }
     }
@@ -342,23 +395,24 @@ export async function createCheckoutOrder(data) {
     const subtotal = orderItems.reduce((sum, item) => sum + item.price * item.quantity, 0);
     const total = subtotal + data.deliveryFee;
 
-    const user = await tx.user.upsert({
-      where: { email: data.email },
-      update: {
-        name: data.customerName,
-        phone: data.customerPhone,
-        province: data.province,
-        city: data.city,
-        address: data.address
-      },
-      create: {
-        name: data.customerName,
-        email: data.email,
-        phone: data.customerPhone,
-        province: data.province,
-        city: data.city,
-        address: data.address
-      }
+    // Orders always belong to the signed-in user. Only that user's own profile is
+    // refreshed from their checkout details (used to prefill the next checkout);
+    // a user is never looked up or created from a client-supplied email.
+    const profileUpdate = {
+      name: data.customerName,
+      phone: data.customerPhone
+    };
+
+    if (data.address) {
+      profileUpdate.province = data.province;
+      profileUpdate.city = data.city;
+      profileUpdate.address = data.address;
+    }
+
+    const user = await tx.user.update({
+      where: { id: data.userId },
+      data: profileUpdate,
+      select: { id: true }
     });
 
     const order = await tx.order.create({

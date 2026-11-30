@@ -5,6 +5,7 @@ import { getCart } from "@/modules/cart/cart.service";
 import { createOrderFromCart, listOrdersPaginated } from "@/modules/order/order.service";
 
 import { toClientErrorMessage } from "@/lib/apiError";
+import { rateLimit, tooManyRequestsResponse } from "@/lib/rateLimit";
 export async function GET(request) {
   try {
     const session = await auth();
@@ -44,6 +45,15 @@ export async function POST(request) {
       return adminCustomerForbiddenResponse();
     }
 
+    // Checkout requires an account: orders are always owned by the signed-in user.
+    if (!session?.user?.id) {
+      return NextResponse.json({ ok: false, message: "Please sign in to place an order." }, { status: 401 });
+    }
+
+    if (!(await rateLimit(`orders:create:${session.user.id}`, { limit: 10, windowMs: 10 * 60_000 }))) {
+      return tooManyRequestsResponse(NextResponse);
+    }
+
     let body = await request.json();
 
     const fullName = String(body.fullName || "").trim().slice(0, 100);
@@ -70,11 +80,11 @@ export async function POST(request) {
     body = { ...body, fullName, phone, address };
 
     const cart = await getCart({
-      userId: session?.user?.id
+      userId: session.user.id
     });
 
     const order = await createOrderFromCart({
-      sessionUser: session?.user,
+      sessionUser: session.user,
       body,
       cart
     });
