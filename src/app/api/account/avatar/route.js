@@ -24,6 +24,15 @@ export async function POST(request) {
       return NextResponse.json({ ok: false, message: "Unauthorized." }, { status: 401 });
     }
 
+    // Reject obviously oversized bodies before formData() buffers them.
+    const contentLength = Number(request.headers.get("content-length") || 0);
+    if (contentLength > MAX_AVATAR_SIZE + 64 * 1024) {
+      return NextResponse.json(
+        { ok: false, message: "Avatar image must be smaller than 2MB." },
+        { status: 413 }
+      );
+    }
+
     const formData = await request.formData();
     const file = formData.get("avatar");
 

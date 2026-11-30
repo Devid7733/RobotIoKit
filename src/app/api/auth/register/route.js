@@ -1,18 +1,16 @@
 import { NextResponse } from "next/server";
-import { rateLimit } from "@/lib/rateLimit";
+import { getClientIp, rateLimit, tooManyRequestsResponse } from "@/lib/rateLimit";
 import { registerUser } from "@/modules/auth/auth.service";
 
-export async function POST(request) {
-  const ip =
-    request.headers.get("x-forwarded-for")?.split(",")[0].trim() ??
-    request.headers.get("x-real-ip") ??
-    "unknown";
+// Validation errors from the auth service are plain Errors with user-facing
+// messages; anything else (database, network) may carry internal details.
+function isUserFacingError(error) {
+  return error instanceof Error && error.constructor === Error && !("code" in error);
+}
 
-  if (!rateLimit(ip)) {
-    return NextResponse.json(
-      { ok: false, message: "Too many requests. Please try again later." },
-      { status: 429 }
-    );
+export async function POST(request) {
+  if (!(await rateLimit(`register:ip:${getClientIp(request)}`, { limit: 5, windowMs: 15 * 60_000 }))) {
+    return tooManyRequestsResponse(NextResponse);
   }
 
   try {
@@ -35,15 +33,12 @@ export async function POST(request) {
       { status: 201 }
     );
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Unable to register.";
-    const status = message.includes("already exists") ? 409 : message.includes("required") ? 400 : 500;
+    if (!isUserFacingError(error)) {
+      console.error("Registration failed", error);
+      return NextResponse.json({ ok: false, message: "Unable to register. Please try again." }, { status: 500 });
+    }
 
-    return NextResponse.json(
-      {
-        ok: false,
-        message
-      },
-      { status }
-    );
+    const status = error.message.includes("already exists") ? 409 : 400;
+    return NextResponse.json({ ok: false, message: error.message }, { status });
   }
 }

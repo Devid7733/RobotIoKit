@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { signOut } from "next-auth/react";
 import { toast } from "sonner";
 import Icon from "@/components/common/Icon";
 import MediaPicker from "@/components/admin/MediaPicker";
@@ -180,7 +181,13 @@ export default function AdminSettingsClient() {
       "password",
       "/api/admin/settings/password",
       { currentPassword: passwordForm.currentPassword, newPassword: passwordForm.newPassword },
-      () => setPasswordForm(emptyPasswordForm)
+      () => {
+        setPasswordForm(emptyPasswordForm);
+        // A password change revokes every existing session, so sign in again now
+        // rather than being logged out unexpectedly a few minutes later.
+        toast.info("Password changed. Please sign in with your new password.");
+        setTimeout(() => signOut({ callbackUrl: "/login" }), 1500);
+      }
     );
   }
 

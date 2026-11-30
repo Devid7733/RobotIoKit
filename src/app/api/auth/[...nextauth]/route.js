@@ -1,16 +1,14 @@
 import NextAuth from "next-auth";
 import { authOptions } from "@/lib/auth";
-import { rateLimit } from "@/lib/rateLimit";
+import { getClientIp, rateLimit } from "@/lib/rateLimit";
 
 const handler = NextAuth(authOptions);
 
-async function rateLimitedHandler(req, ctx) {
-  const ip =
-    req.headers.get("x-forwarded-for")?.split(",")[0].trim() ??
-    req.headers.get("x-real-ip") ??
-    "unknown";
-
-  if (!rateLimit(ip)) {
+// Only POSTs (sign-in, sign-out, session updates) are limited here. GETs such as
+// /api/auth/session are polled by every page and must not trip the limiter.
+// Credential guessing is additionally limited per email inside authorize().
+async function rateLimitedPost(req, ctx) {
+  if (!(await rateLimit(`nextauth:ip:${getClientIp(req)}`, { limit: 30, windowMs: 60_000 }))) {
     return new Response(JSON.stringify({ error: "Too many requests" }), {
       status: 429,
       headers: { "Content-Type": "application/json" }
@@ -20,4 +18,4 @@ async function rateLimitedHandler(req, ctx) {
   return handler(req, ctx);
 }
 
-export { rateLimitedHandler as GET, rateLimitedHandler as POST };
+export { handler as GET, rateLimitedPost as POST };

@@ -1,28 +1,34 @@
 import { NextResponse } from "next/server";
-import { rateLimit } from "@/lib/rateLimit";
+import { getClientIp, rateLimitAll, tooManyRequestsResponse } from "@/lib/rateLimit";
 import { resendEmailOtp } from "@/modules/auth/auth.service";
 
 export async function POST(request) {
-  const ip =
-    request.headers.get("x-forwarded-for")?.split(",")[0].trim() ??
-    request.headers.get("x-real-ip") ??
-    "unknown";
+  let body;
 
-  if (!rateLimit(ip)) {
-    return NextResponse.json(
-      { ok: false, message: "Too many requests. Please try again later." },
-      { status: 429 }
-    );
+  try {
+    body = await request.json();
+  } catch {
+    return NextResponse.json({ ok: false, message: "Invalid request." }, { status: 400 });
+  }
+
+  const email = String(body?.email || "").trim().toLowerCase();
+  const allowed = await rateLimitAll([
+    { key: `resend-otp:ip:${getClientIp(request)}`, limit: 10, windowMs: 15 * 60_000 },
+    { key: `resend-otp:email:${email}`, limit: 5, windowMs: 60 * 60_000 }
+  ]);
+
+  if (!allowed) {
+    return tooManyRequestsResponse(NextResponse);
   }
 
   try {
-    const result = await resendEmailOtp(await request.json());
+    const result = await resendEmailOtp(body);
 
     return NextResponse.json({
       ok: true,
-      message: result.alreadyVerified ? "Email is already verified." : "A new verification code has been sent.",
+      message: "If this email is waiting for verification, a new code has been sent.",
       data: {
-        alreadyVerified: result.alreadyVerified,
+        alreadyVerified: false,
         otpExpiresAt: result.expiresAt ? result.expiresAt.toISOString() : null
       }
     });

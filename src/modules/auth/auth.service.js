@@ -1,12 +1,13 @@
-import { createHash, randomInt } from "crypto";
+import { createHash, randomInt, timingSafeEqual } from "crypto";
 import { hashPassword } from "@/lib/password";
 import { sendMail } from "@/lib/mail";
 import {
+  claimEmailOtpAttempt,
+  claimPasswordResetTokenAttempt,
   createPasswordResetToken,
   createUser,
   findUserByEmail,
   findLatestPasswordResetToken,
-  incrementPasswordResetTokenAttempts,
   markUserEmailVerified,
   markPasswordResetTokenUsed,
   updateUserPassword,
@@ -16,7 +17,24 @@ import {
 const OTP_TTL_MINUTES = 10;
 const RESEND_COOLDOWN_SECONDS = 60;
 const RESET_ATTEMPT_LIMIT = 5;
+const EMAIL_OTP_ATTEMPT_LIMIT = 5;
 const FORGOT_PASSWORD_MESSAGE = "If an account exists, we sent a password reset code.";
+const INVALID_VERIFICATION_MESSAGE = "Invalid or expired verification code.";
+
+function escapeHtml(value) {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function otpMatches(otp, expectedHash) {
+  const actual = Buffer.from(hashOtp(otp), "hex");
+  const expected = Buffer.from(String(expectedHash || ""), "hex");
+  return actual.length === expected.length && timingSafeEqual(actual, expected);
+}
 
 function normalizeEmail(email) {
   return String(email || "").trim().toLowerCase();
@@ -42,7 +60,7 @@ function buildOtpEmail({ name, otp }) {
     text: `${greeting}\n\nYour RobotIoKit verification code is ${otp}. It expires in ${OTP_TTL_MINUTES} minutes.\n\nIf you did not create this account, you can ignore this email.`,
     html: `
       <div style="font-family: Arial, sans-serif; color: #0f172a; line-height: 1.6;">
-        <p>${greeting}</p>
+        <p>${escapeHtml(greeting)}</p>
         <p>Use this code to verify your RobotIoKit account:</p>
         <p style="font-size: 32px; font-weight: 700; letter-spacing: 8px; color: #2251f5; margin: 24px 0;">${otp}</p>
         <p>This code expires in ${OTP_TTL_MINUTES} minutes.</p>
@@ -81,7 +99,7 @@ function buildPasswordResetEmail({ name, otp }) {
     text: `${greeting}\n\nYour RobotIOKits password reset code is ${otp}. It expires in ${OTP_TTL_MINUTES} minutes.\n\nIf you did not request a password reset, you can ignore this email.`,
     html: `
       <div style="font-family: Arial, sans-serif; color: #0f172a; line-height: 1.6;">
-        <p>${greeting}</p>
+        <p>${escapeHtml(greeting)}</p>
         <p>Use this code to reset your RobotIOKits password:</p>
         <p style="font-size: 32px; font-weight: 700; letter-spacing: 8px; color: #2251f5; margin: 24px 0;">${otp}</p>
         <p>This code expires in ${OTP_TTL_MINUTES} minutes.</p>
@@ -98,7 +116,8 @@ async function sendUserOtp(user) {
   await updateUserEmailOtp(user.id, {
     emailVerificationOtpHash: hashOtp(otp),
     emailVerificationOtpExpiresAt: expiresAt,
-    emailVerificationSentAt: new Date()
+    emailVerificationSentAt: new Date(),
+    emailVerificationOtpAttempts: 0
   });
 
   const message = buildOtpEmail({ name: user.name, otp });
@@ -244,17 +263,21 @@ export async function resetPassword(input) {
     throw new Error("Reset code expired. Please request a new code.");
   }
 
-  if (token.attempts >= RESET_ATTEMPT_LIMIT) {
+  // Claim the attempt atomically before comparing, so concurrent guesses
+  // cannot all pass a stale attempt count.
+  if (!(await claimPasswordResetTokenAttempt(token.id, RESET_ATTEMPT_LIMIT))) {
     throw new Error("Too many invalid attempts. Please request a new code.");
   }
 
-  if (hashOtp(otp) !== token.otpHash) {
-    await incrementPasswordResetTokenAttempts(token.id);
+  if (!otpMatches(otp, token.otpHash)) {
     throw new Error("Invalid reset code.");
   }
 
+  if (!(await markPasswordResetTokenUsed(token.id))) {
+    throw new Error("This reset code has already been used.");
+  }
+
   await updateUserPassword(user.id, hashPassword(newPassword));
-  await markPasswordResetTokenUsed(token.id);
 
   return {
     message: "Password reset successfully."
@@ -275,15 +298,10 @@ export async function verifyEmailOtp(input) {
 
   const user = await findUserByEmail(email);
 
-  if (!user) {
-    throw new Error("No account was found for this email.");
-  }
-
-  if (user.emailVerified) {
-    return {
-      alreadyVerified: true,
-      user
-    };
+  // An already-verified account must never be signed in from here: this
+  // endpoint issues a session, and the code is only checked for unverified users.
+  if (!user || user.emailVerified) {
+    throw new Error(INVALID_VERIFICATION_MESSAGE);
   }
 
   if (!user.emailVerificationOtpHash || !user.emailVerificationOtpExpiresAt) {
@@ -294,8 +312,12 @@ export async function verifyEmailOtp(input) {
     throw new Error("Verification code expired. Please request a new code.");
   }
 
-  if (hashOtp(otp) !== user.emailVerificationOtpHash) {
-    throw new Error("Invalid verification code.");
+  if (!(await claimEmailOtpAttempt(user.id, EMAIL_OTP_ATTEMPT_LIMIT))) {
+    throw new Error("Too many invalid attempts. Please request a new code.");
+  }
+
+  if (!otpMatches(otp, user.emailVerificationOtpHash)) {
+    throw new Error(INVALID_VERIFICATION_MESSAGE);
   }
 
   const verifiedUser = await markUserEmailVerified(user.id);
@@ -315,13 +337,11 @@ export async function resendEmailOtp(input) {
 
   const user = await findUserByEmail(email);
 
-  if (!user) {
-    throw new Error("No account was found for this email.");
-  }
-
-  if (user.emailVerified) {
+  // Same response whether the account is missing or already verified, so this
+  // endpoint cannot be used to discover registered emails.
+  if (!user || user.emailVerified) {
     return {
-      alreadyVerified: true,
+      alreadyVerified: false,
       expiresAt: null
     };
   }

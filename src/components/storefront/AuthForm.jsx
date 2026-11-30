@@ -8,13 +8,7 @@ import { toast } from "sonner";
 import { useCart } from "@/components/storefront/CartProvider";
 import Icon from "@/components/common/Icon";
 import AuthBrandPanel from "@/components/storefront/AuthBrandPanel";
-
-function sanitizeCallbackUrl(value) {
-  if (typeof value !== "string" || !value.startsWith("/") || value.startsWith("//")) {
-    return "";
-  }
-  return value;
-}
+import { sanitizeCallbackUrl } from "@/lib/safeRedirect";
 
 export default function AuthForm({ mode, callbackUrl = "" }) {
   const router = useRouter();

@@ -30,15 +30,27 @@ export function markUserEmailVerified(userId) {
       emailVerified: new Date(),
       emailVerificationOtpHash: null,
       emailVerificationOtpExpiresAt: null,
-      emailVerificationSentAt: null
+      emailVerificationSentAt: null,
+      emailVerificationOtpAttempts: 0
     }
   });
 }
 
+// Atomically consume one verification attempt. Returns false once the limit is
+// reached, so parallel guesses cannot all slip past a read-then-check.
+export async function claimEmailOtpAttempt(userId, limit) {
+  const result = await prisma.user.updateMany({
+    where: { id: userId, emailVerified: null, emailVerificationOtpAttempts: { lt: limit } },
+    data: { emailVerificationOtpAttempts: { increment: 1 } }
+  });
+  return result.count === 1;
+}
+
+// Bumping sessionVersion invalidates every existing session for this user.
 export function updateUserPassword(userId, password) {
   return prisma.user.update({
     where: { id: userId },
-    data: { password }
+    data: { password, sessionVersion: { increment: 1 } }
   });
 }
 
@@ -53,22 +65,21 @@ export function findLatestPasswordResetToken(email) {
   });
 }
 
-export function incrementPasswordResetTokenAttempts(tokenId) {
-  return prisma.passwordResetToken.update({
-    where: { id: tokenId },
-    data: {
-      attempts: {
-        increment: 1
-      }
-    }
+// Atomically consume one attempt on an unused token. Returns false when the
+// token is already used or its attempt limit is reached.
+export async function claimPasswordResetTokenAttempt(tokenId, limit) {
+  const result = await prisma.passwordResetToken.updateMany({
+    where: { id: tokenId, usedAt: null, attempts: { lt: limit } },
+    data: { attempts: { increment: 1 } }
   });
+  return result.count === 1;
 }
 
-export function markPasswordResetTokenUsed(tokenId) {
-  return prisma.passwordResetToken.update({
-    where: { id: tokenId },
-    data: {
-      usedAt: new Date()
-    }
+// Marks the token used only if no concurrent request did first.
+export async function markPasswordResetTokenUsed(tokenId) {
+  const result = await prisma.passwordResetToken.updateMany({
+    where: { id: tokenId, usedAt: null },
+    data: { usedAt: new Date() }
   });
+  return result.count === 1;
 }
