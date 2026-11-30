@@ -1,8 +1,6 @@
 import QRCode from "qrcode";
 import { BakongKHQR, IndividualInfo, MerchantInfo, khqrData } from "bakong-khqr";
 
-export const STATIC_KHQR_IMAGE_PATH = "/payments/robotiokit-khqr.jpg";
-
 function requireEnv(name) {
   const value = process.env[name];
 
@@ -43,8 +41,7 @@ export function getKhqrMerchantConfig() {
     acquiringBank: optionalEnv("KHQR_ACQUIRING_BANK"),
     merchantCategoryCode: optionalEnv("KHQR_MERCHANT_CATEGORY_CODE") || "5999",
     storeLabel: optionalEnv("KHQR_STORE_LABEL") || requireEnv("KHQR_MERCHANT_NAME"),
-    terminalLabel: optionalEnv("KHQR_TERMINAL_LABEL") || "WEB",
-    qrImagePath: STATIC_KHQR_IMAGE_PATH
+    terminalLabel: optionalEnv("KHQR_TERMINAL_LABEL") || "WEB"
   };
 }
 
